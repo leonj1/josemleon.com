@@ -19,9 +19,14 @@ test('matches legacy paths case-insensitively and ignores trailing slashes', () 
 
 test('maps every legacy index and post to an explorer page', () => {
   assert.deepEqual(
-    ['/Blog', '/Blog/travel', '/projects', '/Blog/let-the-event-pick-the-destination', '/Blog/the-iterative-mindset', '/Blog/leading-engineering-teams-at-scale'].map((p) => route.pageFor(p)),
-    ['writing', 'writing', 'workshop', 'travel', 'iteration', 'teams'],
+    ['/Blog', '/Blog/travel', '/projects', '/Blog/let-the-event-pick-the-destination'].map((p) => route.pageFor(p)),
+    ['writing', 'writing', 'workshop', 'travel'],
   );
+});
+
+test('does not rewrite removed articles to explorer pages', () => {
+  assert.equal(route.pageFor('/Blog/the-iterative-mindset'), undefined);
+  assert.equal(route.pageFor('/Blog/leading-engineering-teams-at-scale'), undefined);
 });
 
 test('leaves the root and unknown paths untouched', () => {
