@@ -29,7 +29,8 @@ docker run -d --network none --name "$PLAIN_CONTAINER" "$PLAIN_IMAGE" >/dev/null
 ready=0
 i=0
 while [ "$i" -lt 30 ]; do
-    if docker exec "$PLAIN_CONTAINER" wget -q -O - http://127.0.0.1/ >/dev/null 2>&1; then
+    if docker exec "$PLAIN_CONTAINER" test -S /run/site-auth/http.sock && \
+        docker exec "$PLAIN_CONTAINER" wget -q -O - http://127.0.0.1/ >/dev/null 2>&1; then
         ready=1
         break
     fi
@@ -47,7 +48,15 @@ echo "$callback" | grep -q '<!doctype html' || fail "GET /callback did not retur
 docker logs "$PLAIN_CONTAINER" 2>&1 | grep -q 'code=test' && fail "callback code entered the access log"
 
 token_response=$(docker exec "$PLAIN_CONTAINER" wget -S -O - http://127.0.0.1/oidc/token 2>&1 || true)
-echo "$token_response" | grep -Eq 'HTTP/[0-9.]+ 405' || fail "token proxy accepted GET"
+echo "$token_response" | grep -Eq 'HTTP/[0-9.]+ 405' || fail "token handler did not reject GET with 405"
+
+check_auth() {
+    login=$(docker exec "$1" wget -S -O - --post-data="grant_type=invalid" http://127.0.0.1/oidc/token 2>&1 || true)
+    echo "$login" | grep -Eq 'HTTP/[0-9.]+ 400' || fail "invalid token request was not rejected"
+    session=$(docker exec "$1" wget -S -O - --post-data="id_token=invalid&access_token=invalid" http://127.0.0.1/oidc/session 2>&1 || true)
+    echo "$session" | grep -Eq 'HTTP/[0-9.]+ 401' || fail "invalid session was not rejected"
+}
+check_auth "$PLAIN_CONTAINER"
 
 metrics_response=$(docker exec "$PLAIN_CONTAINER" sh -c 'wget -S --post-data="{}" -O - http://127.0.0.1/metrics' 2>&1 || true)
 echo "$metrics_response" | grep -Eq 'HTTP/[0-9.]+ (404|405)' || fail "plain POST /metrics was not rejected as a local route"
@@ -60,11 +69,12 @@ grep -q 'INGEST_PORT is required' "$MISSING_STDERR" || fail "missing INGEST_PORT
 
 docker run -d --name "$PROXY_CONTAINER" \
     --add-host metrics-ingest:127.0.0.1 \
-    -e METRICS_PROXY=1 -e INGEST_PORT=9091 "$PLAIN_IMAGE" >/dev/null
+    -e METRICS_PROXY=1 -e INGEST_PORT=9091 "$METRICS_IMAGE" >/dev/null
 proxy_config=''
 i=0
 while [ "$i" -lt 30 ]; do
-    if proxy_config=$(docker exec "$PROXY_CONTAINER" cat /etc/nginx/conf.d/default.conf 2>/dev/null); then
+    if docker exec "$PROXY_CONTAINER" test -S /run/site-auth/http.sock && \
+        proxy_config=$(docker exec "$PROXY_CONTAINER" cat /etc/nginx/conf.d/default.conf 2>/dev/null); then
         break
     fi
     i=$((i + 1))
@@ -72,6 +82,7 @@ while [ "$i" -lt 30 ]; do
 done
 [ "$(docker inspect -f '{{.State.Running}}' "$PROXY_CONTAINER")" = true ] || fail "proxy container did not stay up"
 echo "$proxy_config" | grep -q 'proxy_pass http://metrics-ingest:9091/metrics' || fail "proxy config was not rendered correctly"
+check_auth "$PROXY_CONTAINER"
 
 # Bundle assertions: the default build must contain no web-vitals code, the
 # metrics-enabled build must contain it. Markers are string literals that

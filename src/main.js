@@ -50,7 +50,7 @@ function showWorkspace(manager, user) {
 async function showPortfolio(manager, user) {
   if (location.pathname === '/workspace') {
     history.replaceState(null, '', '/');
-    showMessage('Sign in to open your workspace.');
+    if (message.hidden) showMessage('Sign in to open your workspace.');
   }
   if (user) login.textContent = 'Workspace';
   login.addEventListener('click', async () => {
@@ -91,9 +91,11 @@ async function start() {
       if (location.pathname === '/workspace') location.replace('/');
       else location.reload();
     });
-  } catch {
+  } catch (error) {
     if (callback) history.replaceState(null, '', '/');
-    showMessage('Sign-in could not be completed. Please try again.');
+    showMessage(error.error === 'access_denied'
+      ? 'This account does not have access to the workspace.'
+      : 'Sign-in could not be completed. Please try again.');
   }
 
   if (user && location.pathname === '/workspace') {

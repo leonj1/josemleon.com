@@ -6,7 +6,10 @@ import { FakeHistory } from './fake-history.js';
 
 const site = 'https://josemleon.com';
 const issuer = 'https://identity-provider-rs-production.up.railway.app';
-const user = { profile: { sub: 'example' }, expired: false };
+const user = {
+  profile: { sub: 'example' }, expired: false,
+  id_token: 'id-token', access_token: 'access-token',
+};
 
 test('requests a public PKCE code for the registered site and identity scopes', async () => {
   const manager = createUserManager(new InMemoryWebStorage());
@@ -54,15 +57,51 @@ test('rejects a response from an unexpected issuer before the code exchange', as
   await assert.rejects(restoreSession({}, url, new FakeHistory()), /issuer/);
 });
 
-test('restores an existing session without changing the requested page', async () => {
+test('rechecks a stored session on the backend without changing the requested page', async () => {
   const history = new FakeHistory();
-  const manager = { getUser: async () => user };
-  assert.equal(await restoreSession(manager, new URL('/workspace', site), history), user);
+  const stored = structuredClone(user);
+  const manager = { getUser: async () => stored };
+  const request = async (url, { method, body }) => {
+    assert.equal(url, '/oidc/session');
+    assert.equal(method, 'POST');
+    assert.deepEqual(Object.fromEntries(body), { id_token: user.id_token, access_token: user.access_token });
+    return Response.json({ sub: 'example', name: 'Owner' });
+  };
+  assert.equal(await restoreSession(manager, new URL('/workspace', site), history, request), stored);
+  assert.equal(stored.profile.name, 'Owner');
   assert.deepEqual(history.replacements, []);
 });
 
+test('clears stored logins on denial, verification failure or a subject mismatch', async () => {
+  for (const request of [
+    async () => new Response(null, { status: 403 }),
+    async () => { throw new Error('offline'); },
+    async () => Response.json({ sub: 'someone-else' }),
+  ]) {
+    let removed = false;
+    const manager = {
+      getUser: async () => user,
+      removeUser: async () => { removed = true; },
+    };
+    await assert.rejects(restoreSession(manager, new URL('/workspace', site), new FakeHistory(), request));
+    assert.equal(removed, true);
+  }
+});
+
+test('a denied token exchange clears any prior login and stays on the portfolio', async () => {
+  const history = new FakeHistory();
+  let removed = false;
+  const manager = {
+    signinRedirectCallback: async () => { throw new Error('access_denied'); },
+    removeUser: async () => { removed = true; },
+  };
+  await assert.rejects(restoreSession(manager, new URL('/callback', site), history), /access_denied/);
+  assert.equal(removed, true);
+  assert.deepEqual(history.replacements.map(entry => entry.url), ['/']);
+});
+
 test('removes expired sessions and sessions missing an identity', async () => {
-  for (const stored of [{ ...user, expired: true }, { profile: {} }]) {
+  for (const stored of [{ ...user, expired: true }, { ...user, profile: {} }, { ...user, id_token: '' }]) {
     let removed = false;
     const manager = {
       getUser: async () => stored,
