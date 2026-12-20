@@ -23,7 +23,8 @@ fail() {
 docker build -t "$PLAIN_IMAGE" .
 docker build --build-arg ENABLE_METRICS=1 -t "$METRICS_IMAGE" .
 
-docker run -d --name "$PLAIN_CONTAINER" "$PLAIN_IMAGE" >/dev/null
+# The public portfolio must start without access to the identity provider.
+docker run -d --network none --name "$PLAIN_CONTAINER" "$PLAIN_IMAGE" >/dev/null
 
 ready=0
 i=0
@@ -40,6 +41,13 @@ done
 home_response=$(docker exec "$PLAIN_CONTAINER" wget -S -O - http://127.0.0.1/ 2>&1) || fail "GET / failed"
 echo "$home_response" | grep -Eq 'HTTP/[0-9.]+ 200' || fail "GET / did not return 200"
 echo "$home_response" | grep -q '<!doctype html' || fail "GET / did not return SPA HTML"
+
+callback=$(docker exec "$PLAIN_CONTAINER" wget -q -O - 'http://127.0.0.1/callback?code=test') || fail "GET /callback failed"
+echo "$callback" | grep -q '<!doctype html' || fail "GET /callback did not return SPA HTML"
+docker logs "$PLAIN_CONTAINER" 2>&1 | grep -q 'code=test' && fail "callback code entered the access log"
+
+token_response=$(docker exec "$PLAIN_CONTAINER" wget -S -O - http://127.0.0.1/oidc/token 2>&1 || true)
+echo "$token_response" | grep -Eq 'HTTP/[0-9.]+ 405' || fail "token proxy accepted GET"
 
 metrics_response=$(docker exec "$PLAIN_CONTAINER" sh -c 'wget -S --post-data="{}" -O - http://127.0.0.1/metrics' 2>&1 || true)
 echo "$metrics_response" | grep -Eq 'HTTP/[0-9.]+ (404|405)' || fail "plain POST /metrics was not rejected as a local route"

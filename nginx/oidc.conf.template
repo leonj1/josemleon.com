@@ -1,0 +1,23 @@
+# Keep authorization codes out of access logs and asset referrers.
+location = /callback {
+    access_log off;
+    add_header Referrer-Policy no-referrer always;
+    add_header Cache-Control no-store always;
+    try_files /index.html =404;
+}
+
+location = /oidc/token {
+    if ($request_method != POST) { return 405; }
+    client_max_body_size 16k;
+    resolver ${DNS_SERVERS} valid=60s;
+    set $issuer_host identity-provider-rs-production.up.railway.app;
+    proxy_pass https://$issuer_host/oauth/token;
+    proxy_ssl_server_name on;
+    proxy_ssl_verify on;
+    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+    proxy_ssl_verify_depth 3;
+    proxy_pass_request_headers off;
+    proxy_set_header Content-Type application/x-www-form-urlencoded;
+    proxy_hide_header Set-Cookie;
+    add_header Cache-Control no-store always;
+}
