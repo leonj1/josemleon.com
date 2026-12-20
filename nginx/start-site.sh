@@ -4,13 +4,6 @@ set -eu
 PORT="${PORT:-80}"
 export PORT
 
-# Resolve the issuer on demand so a DNS outage cannot block the portfolio.
-DNS_SERVERS=$(awk '$1 == "nameserver" {print ($2 ~ /:/ ? "[" $2 "]" : $2)}' /etc/resolv.conf)
-export DNS_SERVERS="${DNS_SERVERS:-127.0.0.1}"
-envsubst '$DNS_SERVERS' \
-    < /etc/nginx/site-templates/oidc.conf.template \
-    > /etc/nginx/oidc.conf
-
 if [ "${METRICS_PROXY:-}" = 1 ]; then
     : "${INGEST_PORT:?INGEST_PORT is required when METRICS_PROXY=1}"
     INGEST_HOST="${INGEST_HOST:-metrics-ingest}"
@@ -24,4 +17,13 @@ else
         > /etc/nginx/conf.d/default.conf
 fi
 
-exec nginx -g 'daemon off;'
+# Keep the auth service private to this container and supervise both processes.
+rm -f /run/site-auth/http.sock
+su-exec nginx node /app/server/main.js &
+auth_pid=$!
+nginx -g 'daemon off;' &
+nginx_pid=$!
+trap 'kill "$auth_pid" "$nginx_pid" 2>/dev/null || true; wait' EXIT
+trap 'exit 0' TERM INT QUIT
+wait -n
+exit 1

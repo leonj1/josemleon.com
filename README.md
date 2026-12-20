@@ -24,15 +24,22 @@ PKCE and requests `openid profile email`. The provider also requires a
 `resource`, so the request names the existing ChatGPT probe audience. The
 site requests no probe scopes and never calls that API.
 
-The registered callback is `https://josemleon.com/callback`. After sign-in,
-`/workspace` shows placeholder content. Sessions use browser session storage.
-Sign-out returns to `https://josemleon.com/`. Any future private data needs
-server-side authorization.
+Only the verified address `leonj1@gmail.com` can sign in. The site backend
+(`server/auth.js`) exchanges the code at `POST /oidc/token` and checks the
+issuer's signature, client ID, expiration and account before releasing tokens.
+If the ID token omits email claims, the backend requires a verified address
+from the issuer's UserInfo endpoint for the same subject. A denied login
+returns 403 and leaves the public portfolio available.
 
-The provider does not allow cross-origin discovery or token requests from
-this site. The client uses the published endpoint URLs and sends the code
-exchange to `POST /oidc/token`. Both Nginx variants and Vite proxy that path
-to the issuer. Deploy the Nginx configuration alongside the frontend.
+The registered callback is `https://josemleon.com/callback`. The browser
+checks saved sessions with `POST /oidc/session` before restoring them.
+Sign-out returns to `https://josemleon.com/`. The `/workspace` placeholders
+are part of the static HTML. Any future private data needs its own authorized
+backend route.
+
+Deploy the complete site image. Both Nginx configurations route `/oidc/` to
+a local Node process over a Unix socket. Vite development and preview use
+the same backend handler. No client secret or metrics service is required.
 
 Localhost is unregistered. For a Vite preview, first register the HTTPS
 origin’s `/callback` and `/` as redirect and post-logout URLs. Set
