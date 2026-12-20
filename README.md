@@ -16,6 +16,29 @@ page on load (`src/lib/legacy-route.js`).
 
 Local dev: `npm install && npm run dev`. Checks: `npm run lint && npm run typecheck && npm test`.
 
+## Google sign-in
+
+**Sign in with Google** opens the identity provider’s hosted sign-in page.
+The public OIDC client in `src/lib/auth.js` uses authorization code flow with
+PKCE and requests `openid profile email`. The provider also requires a
+`resource`, so the request names the existing ChatGPT probe audience. The
+site requests no probe scopes and never calls that API.
+
+The registered callback is `https://josemleon.com/callback`. After sign-in,
+`/workspace` shows placeholder content. Sessions use browser session storage.
+Sign-out returns to `https://josemleon.com/`. Any future private data needs
+server-side authorization.
+
+The provider does not allow cross-origin discovery or token requests from
+this site. The client uses the published endpoint URLs and sends the code
+exchange to `POST /oidc/token`. Both Nginx variants and Vite proxy that path
+to the issuer. Deploy the Nginx configuration alongside the frontend.
+
+Localhost is unregistered. For a Vite preview, first register the HTTPS
+origin’s `/callback` and `/` as redirect and post-logout URLs. Set
+`VITE_OIDC_ORIGIN` to that origin without a trailing slash before running
+Vite or building the preview. The default is `https://josemleon.com`.
+
 ## Performance metrics (self-hosted Web Vitals)
 
 The SPA reports Core Web Vitals from real visitors, sending one beacon per

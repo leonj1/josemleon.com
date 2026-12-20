@@ -1,7 +1,114 @@
 // Must run before the explorer reads location.hash on load.
 import './lib/legacy-redirect.js';
 import './style.css';
-import './lib/explorer.js';
+import './workspace.css';
+import { createUserManager, restoreSession, siteOrigin } from './lib/auth.js';
+
+const loading = document.getElementById('loading');
+const message = document.getElementById('auth-message');
+const login = /** @type {HTMLButtonElement} */ (document.getElementById('login'));
+
+function showMessage(text) {
+  message.textContent = text;
+  message.hidden = false;
+}
+
+/**
+ * @param {import('oidc-client-ts').UserManager} manager
+ * @param {import('oidc-client-ts').User} user
+ */
+function showWorkspace(manager, user) {
+  document.title = 'Workspace — Jose Explorer';
+  document.getElementById('account-name').textContent = user.profile.name || user.profile.email || 'Signed in';
+  const workspace = document.getElementById('workspace');
+  const buttons = Array.from(workspace.querySelectorAll('nav button'));
+  buttons.forEach(button => {
+    button.addEventListener('click', () => {
+      for (const item of buttons) {
+        const active = item === button;
+        if (active) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+        document.getElementById(item.getAttribute('aria-controls')).hidden = !active;
+      }
+    });
+  });
+  document.getElementById('logout').addEventListener('click', async () => {
+    try {
+      await manager.signoutRedirect({ extraQueryParams: { client_id: manager.settings.client_id } });
+    } catch {
+      await manager.removeUser();
+      location.replace('/');
+    }
+  });
+  workspace.hidden = false;
+}
+
+/**
+ * @param {import('oidc-client-ts').UserManager | undefined} manager
+ * @param {import('oidc-client-ts').User | null} user
+ */
+async function showPortfolio(manager, user) {
+  if (location.pathname === '/workspace') {
+    history.replaceState(null, '', '/');
+    showMessage('Sign in to open your workspace.');
+  }
+  if (user) login.textContent = 'Workspace';
+  login.addEventListener('click', async () => {
+    if (user) return location.assign('/workspace');
+    if (location.origin !== siteOrigin) {
+      showMessage('Google sign-in is available at ' + siteOrigin + '.');
+      return;
+    }
+    if (!manager) {
+      showMessage('Allow browser storage and reload the page to sign in.');
+      return;
+    }
+    login.disabled = true;
+    try {
+      await manager.signinRedirect({ nonce: crypto.randomUUID() });
+    } catch {
+      showMessage('Could not start sign-in. Allow browser storage and try again.');
+    } finally {
+      login.disabled = false;
+    }
+  });
+  await import('./lib/explorer.js');
+  document.querySelector('.app').removeAttribute('hidden');
+}
+
+async function start() {
+  const url = new URL(location.href);
+  const callback = url.pathname === '/callback';
+  if (callback) loading.textContent = 'Completing sign-in…';
+
+  let manager;
+  let user;
+  try {
+    manager = createUserManager();
+    user = await restoreSession(manager, url, history);
+    manager.events.addAccessTokenExpired(async () => {
+      await manager.removeUser();
+      if (location.pathname === '/workspace') location.replace('/');
+      else location.reload();
+    });
+  } catch {
+    if (callback) history.replaceState(null, '', '/');
+    showMessage('Sign-in could not be completed. Please try again.');
+  }
+
+  if (user && location.pathname === '/workspace') {
+    showWorkspace(manager, user);
+  } else {
+    await showPortfolio(manager, user);
+  }
+  loading.hidden = true;
+}
+
+// Recheck the session when Back restores a page from the browser cache.
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});
+start();
 
 // Vitals reporting is a local-development concern: enabled in `npm run dev`
 // (DEV) or when the Docker build passes ENABLE_METRICS=1 (compose). The
