@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { InMemoryWebStorage, OidcClient } from 'oidc-client-ts';
-import { createUserManager, restoreSession } from '../src/lib/auth.js';
+import { ErrorResponse, InMemoryWebStorage, OidcClient } from 'oidc-client-ts';
+import { createUserManager, restoreSession, signInErrorMessage } from '../src/lib/auth.js';
 import { FakeHistory } from './fake-history.js';
 
 const site = 'https://josemleon.com';
@@ -88,16 +88,75 @@ test('clears stored logins on denial, verification failure or a subject mismatch
   }
 });
 
+test('session restore maps HTTP 403 to access_denied', async () => {
+  const manager = {
+    getUser: async () => user,
+    removeUser: async () => {},
+  };
+  await assert.rejects(
+    restoreSession(manager, new URL('/workspace', site), new FakeHistory(), async () => new Response(null, { status: 403 })),
+    error => error.error === 'access_denied' && signInErrorMessage(error) === 'This account does not have access to the workspace.',
+  );
+});
+
 test('a denied token exchange clears any prior login and stays on the portfolio', async () => {
   const history = new FakeHistory();
   let removed = false;
   const manager = {
-    signinRedirectCallback: async () => { throw new Error('access_denied'); },
+    signinRedirectCallback: async () => { throw new ErrorResponse({ error: 'access_denied' }); },
     removeUser: async () => { removed = true; },
   };
-  await assert.rejects(restoreSession(manager, new URL('/callback', site), history), /access_denied/);
+  await assert.rejects(
+    restoreSession(manager, new URL('/callback', site), history),
+    error => error.error === 'access_denied',
+  );
   assert.equal(removed, true);
   assert.deepEqual(history.replacements.map(entry => entry.url), ['/']);
+});
+
+async function callbackAgainstTokenResponse(response) {
+  const store = new InMemoryWebStorage();
+  const manager = createUserManager(store);
+  const client = new OidcClient(manager.settings);
+  const request = await client.createSigninRequest({ nonce: 'n' });
+  const state = new URL(request.url).searchParams.get('state');
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('/oidc/token')) return response();
+    throw new Error('unexpected fetch ' + url);
+  };
+  try {
+    return await restoreSession(
+      manager,
+      new URL('/callback?code=abc&state=' + state, site),
+      new FakeHistory(),
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+test('oidc-client-ts parses JSON 403/401/400 token errors, and callback 403 stays access_denied', async () => {
+  await assert.rejects(
+    callbackAgainstTokenResponse(() => Response.json({ error: 'access_denied' }, { status: 403 })),
+    error => error.error === 'access_denied'
+      && signInErrorMessage(error) === 'This account does not have access to the workspace.',
+  );
+  await assert.rejects(
+    callbackAgainstTokenResponse(() => new Response('', { status: 403, headers: { 'Content-Type': 'application/json' } })),
+    error => error.error === 'access_denied'
+      && signInErrorMessage(error) === 'This account does not have access to the workspace.',
+  );
+  await assert.rejects(
+    callbackAgainstTokenResponse(() => Response.json({ error: 'invalid_token' }, { status: 401 })),
+    error => error.error === 'invalid_token'
+      && signInErrorMessage(error) === 'Sign-in could not be completed. Please try again.',
+  );
+  await assert.rejects(
+    callbackAgainstTokenResponse(() => Response.json({ error: 'invalid_grant' }, { status: 400 })),
+    error => error.error === 'invalid_grant'
+      && signInErrorMessage(error) === 'Sign-in could not be completed. Please try again.',
+  );
 });
 
 test('removes expired sessions and sessions missing an identity', async () => {
