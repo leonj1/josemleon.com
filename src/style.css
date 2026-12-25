@@ -2,6 +2,7 @@
   --bg: #080a0e;
   --panel: rgba(15, 18, 24, 0.82);
   --panel-strong: rgba(15, 18, 24, 0.92);
+  --panel-soft: #12161e;
   --line: rgba(148, 163, 184, 0.22);
   --line-strong: rgba(148, 163, 184, 0.38);
   --text: #e8edf4;
@@ -29,6 +30,9 @@ button { cursor: pointer; color: inherit; }
   outline: 2px solid var(--cyan);
   outline-offset: 3px;
 }
+
+/* render() moves focus here after in-site navigation; Safari would ring the whole page. */
+#main:focus { outline: none; }
 
 .skip-link {
   position: absolute;
@@ -402,7 +406,6 @@ button { cursor: pointer; color: inherit; }
 }
 
 .work-card,
-.article-card,
 .stack-card {
   padding: 18px 18px 16px;
   background: var(--panel);
@@ -410,8 +413,19 @@ button { cursor: pointer; color: inherit; }
   border-radius: 14px;
 }
 
+.article-card {
+  padding: 26px 28px;
+  background: var(--panel-soft);
+  border-radius: 16px;
+}
+
 .work-card h2,
 .article-card h2 { margin: 0 0 8px; font-size: 22px; }
+.article-card h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
 .work-card h2 a,
 .article-card h2 a { color: var(--ivory); text-decoration: none; }
 .kicker {
@@ -419,6 +433,19 @@ button { cursor: pointer; color: inherit; }
   font-size: 11px;
   color: var(--cyan);
 }
+.article-card p { margin: 0; }
+.article-card .kicker {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+}
+
+/* Articles index: fills and spacing separate things, not rules. */
+body[data-page="articles"] .site-nav { border-bottom-color: transparent; }
+body[data-page="articles"] .article-list { gap: 14px; margin-top: 32px; }
+body[data-page="articles"] .page-footer { margin-top: 30px; border-top: 0; }
+body[data-page="articles"] .fine-print { color: #94a3b8; font-size: 13px; }
 
 .facts {
   width: 100%;
@@ -552,6 +579,8 @@ pre {
     margin-top: 22px;
   }
   .resume-intro { flex-direction: column; }
+  .article-card { padding: 22px 20px; }
+  .article-card h2 { font-size: 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
