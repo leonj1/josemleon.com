@@ -2,10 +2,10 @@
 
 Personal site for Jose M. Leon. The homepage is a Dark Precision Studio
 builder's lab: a full-viewport room illustration with hotspot pins for
-Projects, Resume, Articles, and Maker Lab. Section pages are dark editorial
+Projects, Resume, and Articles. Section pages are dark editorial
 views with a **Back to Lab** link.
 
-Pages use clean paths (`/projects`, `/articles`, `/maker-lab`, `/resume`).
+Pages use clean paths (`/projects`, `/articles`, `/resume`).
 Older `/Blog/<slug>` URLs and explorer hashes (`/#git`, `/#api-generator`)
 are rewritten on load (`src/lib/legacy-route.js`).
 

@@ -4,7 +4,6 @@ import {
   articles,
   featuredWork,
   links,
-  makerLab,
   resume,
   socialLinks,
   zones,
@@ -44,7 +43,6 @@ function navHTML(section) {
       <nav class="nav-links" aria-label="Primary">
         ${item('/projects', 'Projects', 'projects')}
         ${item('/articles', 'Articles', 'articles')}
-        ${item('/maker-lab', 'Maker Lab', 'maker')}
         ${item('/resume', 'Resume', 'resume')}
         <a href="${links.github}" target="_blank" rel="noopener noreferrer">GitHub</a>
         <button class="account-button" id="login" type="button">Sign in with Google</button>
@@ -54,7 +52,6 @@ function navHTML(section) {
     <nav class="mobile-nav" id="mobile-nav" hidden aria-label="Primary">
       ${item('/projects', 'Projects', 'projects')}
       ${item('/articles', 'Articles', 'articles')}
-      ${item('/maker-lab', 'Maker Lab', 'maker')}
       ${item('/resume', 'Resume', 'resume')}
       <a href="${links.github}" target="_blank" rel="noopener noreferrer">GitHub</a>
       <button class="account-button" id="login-mobile" type="button">Sign in with Google</button>
@@ -142,22 +139,17 @@ function pageChrome(title, kicker, body) {
 }
 
 function projectsPage() {
-  const cards = featuredWork.map((item) => {
-    const external = !item.internal;
-    return `
+  const cards = featuredWork.map((item) => `
       <article class="work-card">
         <p class="kicker">${escapeHTML(item.language)} · ${escapeHTML(item.visibility)}</p>
         <h2>${escapeHTML(item.name)}</h2>
         <p>${escapeHTML(item.summary)}</p>
-        <a href="${escapeHTML(item.href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${item.internal ? 'Read project notes →' : 'Open on GitHub →'}</a>
+        <a href="${escapeHTML(item.href)}" target="_blank" rel="noopener noreferrer">Open on GitHub →</a>
       </article>
-    `;
-  }).join('');
+    `).join('');
   return pageChrome('GitHub & Projects', 'Selected work', `
-    <p class="lede">TypeScript, Rust, and Go. The workshop lives on <a href="${links.github}" target="_blank" rel="noopener noreferrer">github.com/leonj1</a>.</p>
+    <p class="lede">Python and Go. The workshop lives on <a href="${links.github}" target="_blank" rel="noopener noreferrer">github.com/leonj1</a>.</p>
     <div class="work-grid">${cards}</div>
-    <h2>Developer tooling</h2>
-    <p>api-generator turns an OpenAPI 3.0 specification into a typed TypeScript client. <a href="/projects/api-generator">Read the project notes</a>.</p>
   `);
 }
 
@@ -209,16 +201,6 @@ function articlePage(slug) {
   }
   body += `<p><a href="/articles">← All articles</a></p>`;
   return pageChrome(article.title, 'Article', body);
-}
-
-function makerPage() {
-  return pageChrome('Maker Lab', 'Workshop', `
-    <p class="lede">${escapeHTML(makerLab.title)}</p>
-    ${makerLab.paragraphs.map((paragraph) => `<p>${escapeHTML(paragraph)}</p>`).join('')}
-    <p><a href="${links.github}" target="_blank" rel="noopener noreferrer">Browse the experiments on GitHub</a></p>
-    <h2>From the projects bench</h2>
-    <p>api-generator and the TypeScript, Rust, and Go work are collected on the <a href="/projects">Projects</a> page.</p>
-  `);
 }
 
 function resumePage() {
@@ -285,7 +267,6 @@ function renderRoute(route) {
       }
       return articlePage(route.slug || '');
     }
-    case 'maker': return makerPage();
     case 'resume': return resumePage();
     default: return missingPage();
   }

@@ -2,10 +2,9 @@
 
 ## Site
 
-- [Home](https://josemleon.com/): Dark builder's lab lobby for projects, writing, maker work, and resume.
+- [Home](https://josemleon.com/): Dark builder's lab lobby for projects, writing, and resume.
 - [Articles](https://josemleon.com/articles): Writing index.
 - [Projects](https://josemleon.com/projects): Project index.
-- [Maker Lab](https://josemleon.com/maker-lab): Workshop notes.
 - [Resume](https://josemleon.com/resume): Experience and background.
 
 ## Writing

@@ -27,7 +27,7 @@ export const zones = Object.freeze([
     place: 'se',
     kicker: 'Selected work',
     title: 'GitHub & Projects',
-    blurb: 'TypeScript, Rust, and Go. Featured: highwall, identity-provider-rs, policy-server, VoiceStudio.',
+    blurb: 'Python and Go. Featured: VoiceStudio and determined.',
     cta: 'Browse @leonj1 →',
   },
   {
@@ -55,19 +55,6 @@ export const zones = Object.freeze([
     title: 'Articles',
     blurb: 'Notes on Git, shipping, and travel. Also on Substack.',
     cta: 'Read the articles →',
-  },
-  {
-    id: 'maker',
-    n: '04',
-    label: 'Maker Lab',
-    href: '/maker-lab',
-    x: 85.0,
-    y: 33.5,
-    place: 'nw',
-    kicker: 'Workshop',
-    title: 'Maker Lab',
-    blurb: 'Nights-and-weekends experiments with agents, tools, and the craft of software.',
-    cta: 'Enter the lab →',
   },
 ]);
 
@@ -114,40 +101,11 @@ export const articles = Object.freeze([
 
 export const featuredWork = Object.freeze([
   {
-    name: 'highwall',
-    language: 'Rust',
-    summary: 'Rust project on GitHub.',
-    href: links.github,
-    visibility: 'Listed on GitHub',
-  },
-  {
-    name: 'identity-provider-rs',
-    language: 'Rust',
-    summary: 'Identity provider written in Rust.',
-    href: links.github,
-    visibility: 'Listed on GitHub',
-  },
-  {
-    name: 'policy-server',
-    language: 'TypeScript',
-    summary: 'TypeScript project on GitHub.',
-    href: links.github,
-    visibility: 'Listed on GitHub',
-  },
-  {
     name: 'VoiceStudio',
     language: 'Python',
     summary: 'VoiceStudio is the open-source, fully-local ElevenLabs alternative — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.',
     href: 'https://github.com/leonj1/VoiceStudio',
     visibility: 'Public repository',
-  },
-  {
-    name: 'api-generator',
-    language: 'TypeScript',
-    summary: 'Generates a self-contained, typed TypeScript API client from an OpenAPI 3.0 spec over HTTP.',
-    href: '/projects/api-generator',
-    visibility: 'Project notes',
-    internal: true,
   },
   {
     name: 'determined',
@@ -209,15 +167,6 @@ export const resume = Object.freeze({
       ['Period', 'Four years'],
     ],
   },
-});
-
-export const makerLab = Object.freeze({
-  title: 'The nights-and-weekends workshop',
-  paragraphs: [
-    'I experiment with agent training systems, episodic memory for coding agents, and frameworks for agentic quality engineering.',
-    'My GitHub is a workshop of projects exploring how AI systems can learn, improve, and contribute to software development.',
-    'Another area of exploration is agentic quality engineering: tools and frameworks that help agents produce better software.',
-  ],
 });
 
 export function articleBySlug(slug) {

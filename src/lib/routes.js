@@ -5,7 +5,7 @@ const HASH_PATHS = Object.freeze({
   career: '/resume',
   workshop: '/projects',
   'api-generator': '/projects/api-generator',
-  agents: '/maker-lab',
+  agents: '/',
   writing: '/articles',
   git: '/articles/git-ten-commandments',
   travel: '/articles/let-the-event-pick-the-destination',
@@ -47,7 +47,6 @@ export function matchRoute(pathname) {
     const slug = path.slice('/articles/'.length);
     return { name: 'article', title: 'Articles — Jose M. Leon', section: 'articles', slug };
   }
-  if (path === '/maker-lab') return { name: 'maker', title: 'Maker Lab — Jose M. Leon', section: 'maker' };
   if (path === '/resume') return { name: 'resume', title: 'Resume — Jose M. Leon', section: 'resume' };
   if (path === '/workspace') return { name: 'workspace', title: 'Workspace — Jose M. Leon' };
   return { name: 'missing', title: 'Page not found — Jose M. Leon' };

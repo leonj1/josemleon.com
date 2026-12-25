@@ -45,6 +45,14 @@ test('rewrites explorer hashes onto lab paths', () => {
   assert.equal(pathForHash('#workshop'), '/projects');
 });
 
+test('sends the retired Maker Lab page to the homepage', () => {
+  const history = new FakeHistory();
+  route.rewrite({ pathname: '/maker-lab', hash: '' }, history);
+  route.rewrite({ pathname: '/', hash: '#agents' }, history);
+  assert.deepEqual(history.replacements.map((entry) => entry.url), ['/', '/']);
+  assert.equal(pathForHash('#agents'), '/');
+});
+
 test('every mapped path is a known lab route', () => {
   for (const page of Object.values(legacyPageIds)) {
     assert.notEqual(matchRoute(page).name, 'missing', `missing route ${page}`);
@@ -61,6 +69,11 @@ test('preserves verified public links and existing writing', () => {
     'let-the-event-pick-the-destination',
   ]);
   assert.equal(resume.career[0].org, 'Blackstone');
-  assert.ok(featuredWork.some((item) => item.name === 'api-generator'));
-  assert.ok(featuredWork.some((item) => item.name === 'highwall'));
+});
+
+test('features only public repositories, each linked to its own page', () => {
+  assert.deepEqual(featuredWork.map((item) => item.href), [
+    `${links.github}/VoiceStudio`,
+    `${links.github}/determined`,
+  ]);
 });
