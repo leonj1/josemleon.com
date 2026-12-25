@@ -27,7 +27,7 @@ export const zones = Object.freeze([
     place: 'se',
     kicker: 'Selected work',
     title: 'GitHub & Projects',
-    blurb: 'TypeScript, Rust, and Go. Featured: highwall, identity-provider-rs, policy-server, VoiceStudio.',
+    blurb: 'Python and Go. Featured: VoiceStudio and determined.',
     cta: 'Browse @leonj1 →',
   },
   {
@@ -114,40 +114,11 @@ export const articles = Object.freeze([
 
 export const featuredWork = Object.freeze([
   {
-    name: 'highwall',
-    language: 'Rust',
-    summary: 'Rust project on GitHub.',
-    href: links.github,
-    visibility: 'Listed on GitHub',
-  },
-  {
-    name: 'identity-provider-rs',
-    language: 'Rust',
-    summary: 'Identity provider written in Rust.',
-    href: links.github,
-    visibility: 'Listed on GitHub',
-  },
-  {
-    name: 'policy-server',
-    language: 'TypeScript',
-    summary: 'TypeScript project on GitHub.',
-    href: links.github,
-    visibility: 'Listed on GitHub',
-  },
-  {
     name: 'VoiceStudio',
     language: 'Python',
     summary: 'VoiceStudio is the open-source, fully-local ElevenLabs alternative — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.',
     href: 'https://github.com/leonj1/VoiceStudio',
     visibility: 'Public repository',
-  },
-  {
-    name: 'api-generator',
-    language: 'TypeScript',
-    summary: 'Generates a self-contained, typed TypeScript API client from an OpenAPI 3.0 spec over HTTP.',
-    href: '/projects/api-generator',
-    visibility: 'Project notes',
-    internal: true,
   },
   {
     name: 'determined',

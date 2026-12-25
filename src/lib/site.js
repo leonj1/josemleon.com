@@ -142,22 +142,17 @@ function pageChrome(title, kicker, body) {
 }
 
 function projectsPage() {
-  const cards = featuredWork.map((item) => {
-    const external = !item.internal;
-    return `
+  const cards = featuredWork.map((item) => `
       <article class="work-card">
         <p class="kicker">${escapeHTML(item.language)} · ${escapeHTML(item.visibility)}</p>
         <h2>${escapeHTML(item.name)}</h2>
         <p>${escapeHTML(item.summary)}</p>
-        <a href="${escapeHTML(item.href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${item.internal ? 'Read project notes →' : 'Open on GitHub →'}</a>
+        <a href="${escapeHTML(item.href)}" target="_blank" rel="noopener noreferrer">Open on GitHub →</a>
       </article>
-    `;
-  }).join('');
+    `).join('');
   return pageChrome('GitHub & Projects', 'Selected work', `
-    <p class="lede">TypeScript, Rust, and Go. The workshop lives on <a href="${links.github}" target="_blank" rel="noopener noreferrer">github.com/leonj1</a>.</p>
+    <p class="lede">Python and Go. The workshop lives on <a href="${links.github}" target="_blank" rel="noopener noreferrer">github.com/leonj1</a>.</p>
     <div class="work-grid">${cards}</div>
-    <h2>Developer tooling</h2>
-    <p>api-generator turns an OpenAPI 3.0 specification into a typed TypeScript client. <a href="/projects/api-generator">Read the project notes</a>.</p>
   `);
 }
 
