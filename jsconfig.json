@@ -9,5 +9,12 @@
     "skipLibCheck": true,
     "types": ["vite/client"]
   },
-  "include": ["src/main.js", "src/lib/legacy-route.js", "src/lib/legacy-redirect.js"]
+  "include": [
+    "src/main.js",
+    "src/lib/legacy-route.js",
+    "src/lib/legacy-redirect.js",
+    "src/lib/routes.js",
+    "src/lib/content.js",
+    "src/lib/site.js"
+  ]
 }
