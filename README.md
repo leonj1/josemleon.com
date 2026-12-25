@@ -151,3 +151,5 @@ docker build --build-arg ENABLE_METRICS=1 -t site-with-metrics .
 
 In `npm run dev`, the vitals reporter stays on through the existing Vite
 `/metrics` proxy regardless of the flag.
+
+<!-- No-op change to confirm push and merge access. -->
