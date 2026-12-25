@@ -45,6 +45,14 @@ test('rewrites explorer hashes onto lab paths', () => {
   assert.equal(pathForHash('#workshop'), '/projects');
 });
 
+test('sends the retired Maker Lab page to the homepage', () => {
+  const history = new FakeHistory();
+  route.rewrite({ pathname: '/maker-lab', hash: '' }, history);
+  route.rewrite({ pathname: '/', hash: '#agents' }, history);
+  assert.deepEqual(history.replacements.map((entry) => entry.url), ['/', '/']);
+  assert.equal(pathForHash('#agents'), '/');
+});
+
 test('every mapped path is a known lab route', () => {
   for (const page of Object.values(legacyPageIds)) {
     assert.notEqual(matchRoute(page).name, 'missing', `missing route ${page}`);

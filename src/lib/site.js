@@ -4,7 +4,6 @@ import {
   articles,
   featuredWork,
   links,
-  makerLab,
   resume,
   socialLinks,
   zones,
@@ -44,7 +43,6 @@ function navHTML(section) {
       <nav class="nav-links" aria-label="Primary">
         ${item('/projects', 'Projects', 'projects')}
         ${item('/articles', 'Articles', 'articles')}
-        ${item('/maker-lab', 'Maker Lab', 'maker')}
         ${item('/resume', 'Resume', 'resume')}
         <a href="${links.github}" target="_blank" rel="noopener noreferrer">GitHub</a>
         <button class="account-button" id="login" type="button">Sign in with Google</button>
@@ -54,7 +52,6 @@ function navHTML(section) {
     <nav class="mobile-nav" id="mobile-nav" hidden aria-label="Primary">
       ${item('/projects', 'Projects', 'projects')}
       ${item('/articles', 'Articles', 'articles')}
-      ${item('/maker-lab', 'Maker Lab', 'maker')}
       ${item('/resume', 'Resume', 'resume')}
       <a href="${links.github}" target="_blank" rel="noopener noreferrer">GitHub</a>
       <button class="account-button" id="login-mobile" type="button">Sign in with Google</button>
@@ -206,16 +203,6 @@ function articlePage(slug) {
   return pageChrome(article.title, 'Article', body);
 }
 
-function makerPage() {
-  return pageChrome('Maker Lab', 'Workshop', `
-    <p class="lede">${escapeHTML(makerLab.title)}</p>
-    ${makerLab.paragraphs.map((paragraph) => `<p>${escapeHTML(paragraph)}</p>`).join('')}
-    <p><a href="${links.github}" target="_blank" rel="noopener noreferrer">Browse the experiments on GitHub</a></p>
-    <h2>From the projects bench</h2>
-    <p>api-generator and the TypeScript, Rust, and Go work are collected on the <a href="/projects">Projects</a> page.</p>
-  `);
-}
-
 function resumePage() {
   const career = resume.career.map((row) => (
     `<tr><td>${escapeHTML(row.org)}</td><td>${escapeHTML(row.detail)}</td></tr>`
@@ -280,7 +267,6 @@ function renderRoute(route) {
       }
       return articlePage(route.slug || '');
     }
-    case 'maker': return makerPage();
     case 'resume': return resumePage();
     default: return missingPage();
   }

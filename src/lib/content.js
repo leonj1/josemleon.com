@@ -56,19 +56,6 @@ export const zones = Object.freeze([
     blurb: 'Notes on Git, shipping, and travel. Also on Substack.',
     cta: 'Read the articles →',
   },
-  {
-    id: 'maker',
-    n: '04',
-    label: 'Maker Lab',
-    href: '/maker-lab',
-    x: 85.0,
-    y: 33.5,
-    place: 'nw',
-    kicker: 'Workshop',
-    title: 'Maker Lab',
-    blurb: 'Nights-and-weekends experiments with agents, tools, and the craft of software.',
-    cta: 'Enter the lab →',
-  },
 ]);
 
 export const articles = Object.freeze([
@@ -180,15 +167,6 @@ export const resume = Object.freeze({
       ['Period', 'Four years'],
     ],
   },
-});
-
-export const makerLab = Object.freeze({
-  title: 'The nights-and-weekends workshop',
-  paragraphs: [
-    'I experiment with agent training systems, episodic memory for coding agents, and frameworks for agentic quality engineering.',
-    'My GitHub is a workshop of projects exploring how AI systems can learn, improve, and contribute to software development.',
-    'Another area of exploration is agentic quality engineering: tools and frameworks that help agents produce better software.',
-  ],
 });
 
 export function articleBySlug(slug) {

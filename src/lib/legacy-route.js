@@ -62,7 +62,7 @@ export const legacyPageIds = Object.freeze({
   '/projects': '/projects',
   '/projects/api-generator': '/projects/api-generator',
   '/writing': '/articles',
-  '/maker-lab': '/maker-lab',
+  '/maker-lab': '/',
   '/resume': '/resume',
 });
 
@@ -73,7 +73,7 @@ export const legacyHashIds = Object.freeze({
   career: '/resume',
   workshop: '/projects',
   'api-generator': '/projects/api-generator',
-  agents: '/maker-lab',
+  agents: '/',
   writing: '/articles',
   git: '/articles/git-ten-commandments',
   travel: '/articles/let-the-event-pick-the-destination',
