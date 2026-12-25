@@ -2,13 +2,16 @@
 
 ## Site
 
-- [Home](https://josemleon.com/): Jose Explorer: a Process Explorer–style site map of bio, work, projects, and writing.
-- [Writing](https://josemleon.com/Blog): Blog index.
+- [Home](https://josemleon.com/): Dark builder's lab lobby for projects, writing, maker work, and resume.
+- [Articles](https://josemleon.com/articles): Writing index.
 - [Projects](https://josemleon.com/projects): Project index.
+- [Maker Lab](https://josemleon.com/maker-lab): Workshop notes.
+- [Resume](https://josemleon.com/resume): Experience and background.
 
 ## Writing
 
-- [Git Ten Commandments](https://josemleon.com/Blog/git-ten-commandments): Ten rules for using Git effectively.
+- [Git Ten Commandments](https://josemleon.com/articles/git-ten-commandments): Ten rules for using Git effectively.
+- [Let the Event Pick the Destination](https://josemleon.com/articles/let-the-event-pick-the-destination): A comedy show becomes a trip to Atlanta.
 
 ## Projects
 
@@ -16,6 +19,8 @@
 
 ## Elsewhere
 
-- [GitHub](https://github.com/leonj1/): Code and projects.
+- [GitHub](https://github.com/leonj1): Code and projects.
+- [Substack](https://substack.com/@leonj1): Writing.
+- [X](https://x.com/leonj1): Posts.
 - [LinkedIn](https://www.linkedin.com/in/josemleon/): Profile.
 - [Email](mailto:leonj1@gmail.com): leonj1@gmail.com

@@ -1,12 +1,12 @@
-// Must run before the explorer reads location.hash on load.
+// Must run before the site reads location on load.
 import './lib/legacy-redirect.js';
 import './style.css';
 import './workspace.css';
 import { createUserManager, restoreSession, siteOrigin } from './lib/auth.js';
+import { startSite } from './lib/site.js';
 
 const loading = document.getElementById('loading');
 const message = document.getElementById('auth-message');
-const login = /** @type {HTMLButtonElement} */ (document.getElementById('login'));
 
 function showMessage(text) {
   message.textContent = text;
@@ -18,7 +18,7 @@ function showMessage(text) {
  * @param {import('oidc-client-ts').User} user
  */
 function showWorkspace(manager, user) {
-  document.title = 'Workspace — Jose Explorer';
+  document.title = 'Workspace — Jose M. Leon';
   document.getElementById('account-name').textContent = user.profile.name || user.profile.email || 'Signed in';
   const workspace = document.getElementById('workspace');
   const buttons = Array.from(workspace.querySelectorAll('nav button'));
@@ -52,8 +52,13 @@ async function showPortfolio(manager, user) {
     history.replaceState(null, '', '/');
     if (message.hidden) showMessage('Sign in to open your workspace.');
   }
-  if (user) login.textContent = 'Workspace';
-  login.addEventListener('click', async () => {
+  const app = document.getElementById('app');
+  startSite(app, { signedIn: Boolean(user) });
+  app.addEventListener('click', async (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const login = target.closest('#login, #login-mobile');
+    if (!(login instanceof HTMLButtonElement)) return;
     if (user) return location.assign('/workspace');
     if (location.origin !== siteOrigin) {
       showMessage('Google sign-in is available at ' + siteOrigin + '.');
@@ -72,8 +77,7 @@ async function showPortfolio(manager, user) {
       login.disabled = false;
     }
   });
-  await import('./lib/explorer.js');
-  document.querySelector('.app').removeAttribute('hidden');
+  app.hidden = false;
 }
 
 async function start() {

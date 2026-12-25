@@ -2,7 +2,7 @@ import globals from "globals";
 import pluginJs from "@eslint/js";
 
 export default [
-  { ignores: ["dist/**", "metrics-ingest/**", "src/lib/explorer.js"] },
+  { ignores: ["dist/**", "metrics-ingest/**"] },
   {
     files: ["src/**/*.js", "server/**/*.js", "tests/**/*.js", "*.config.js"],
     ...pluginJs.configs.recommended,

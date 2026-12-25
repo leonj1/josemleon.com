@@ -1,17 +1,22 @@
 # josemleon.com
 
-**Jose Explorer** — a personal site styled after Sysinternals Process Explorer.
-The site map table is the navigation; the lower pane reads the selected page.
-Pages are addressed by hash (`/#git`, `/#api-generator`, …). Paths from the
-previous site (`/Blog/<slug>`, `/projects/<slug>`) are rewritten to their hash
-page on load (`src/lib/legacy-route.js`).
+Personal site for Jose M. Leon. The homepage is a Dark Precision Studio
+builder's lab: a full-viewport room illustration with hotspot pins for
+Projects, Resume, Articles, and Maker Lab. Section pages are dark editorial
+views with a **Back to Lab** link.
+
+Pages use clean paths (`/projects`, `/articles`, `/maker-lab`, `/resume`).
+Older `/Blog/<slug>` URLs and explorer hashes (`/#git`, `/#api-generator`)
+are rewritten on load (`src/lib/legacy-route.js`).
 
 | Path | Purpose |
 |------|---------|
 | `index.html` | App shell markup |
-| `src/style.css` | Styles |
-| `src/lib/explorer.js` | Page content and UI behaviour (vendored from the reimagined site) |
-| `src/main.js` | Vite entry: legacy redirect, styles, explorer, optional Web Vitals |
+| `src/style.css` | Lab and editorial styles |
+| `src/lib/content.js` | Resume, projects, writing, and verified links |
+| `src/lib/site.js` | Lobby, section pages, and client-side routing |
+| `src/main.js` | Vite entry: legacy redirect, styles, site, optional Web Vitals |
+| `public/builders-lab-dark.jpg` | 16:9 lab lobby illustration |
 | `tests/` | `node --test` unit tests and Fakes |
 
 Local dev: `npm install && npm run dev`. Checks: `npm run lint && npm run typecheck && npm test`.
