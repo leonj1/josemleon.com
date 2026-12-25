@@ -27,6 +27,41 @@ export function createUserManager(store = window.sessionStorage) {
   });
 }
 
+export function isAccessDeniedError(error) {
+  return Boolean(error && typeof error === 'object' && error.error === 'access_denied');
+}
+
+export function signInErrorMessage(error) {
+  return isAccessDeniedError(error)
+    ? 'This account does not have access to the workspace.'
+    : 'Sign-in could not be completed. Please try again.';
+}
+
+function requestUrl(input) {
+  if (typeof input === 'string') return input;
+  if (input && typeof input === 'object' && 'url' in input) return String(input.url);
+  return String(input);
+}
+
+async function withAccessDeniedTokenGuard(run) {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const response = await originalFetch(input, init);
+    // oidc-client-ts turns a JSON OAuth error into ErrorResponse, but a 403
+    // without a parseable `error` field becomes a generic Error. Map every
+    // token-endpoint 403 to access_denied so callback matches /oidc/session.
+    if (response.status === 403 && requestUrl(input).includes('/oidc/token')) {
+      throw new ErrorResponse({ error: 'access_denied' });
+    }
+    return response;
+  };
+  try {
+    return await run();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
 async function checkSession(user, request) {
   const response = await request('/oidc/session', {
     method: 'POST',
@@ -57,7 +92,7 @@ export async function restoreSession(manager, url, history, request = fetch) {
   }
   try {
     const user = callback
-      ? await manager.signinRedirectCallback(url.href)
+      ? await withAccessDeniedTokenGuard(() => manager.signinRedirectCallback(url.href))
       : await manager.getUser();
     if (!user) return null;
     if (user.expired || !user.profile?.sub || !user.id_token || !user.access_token) {

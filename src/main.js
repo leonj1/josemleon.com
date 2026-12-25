@@ -2,7 +2,7 @@
 import './lib/legacy-redirect.js';
 import './style.css';
 import './workspace.css';
-import { createUserManager, restoreSession, siteOrigin } from './lib/auth.js';
+import { createUserManager, restoreSession, signInErrorMessage, siteOrigin } from './lib/auth.js';
 import { startSite } from './lib/site.js';
 
 const loading = document.getElementById('loading');
@@ -97,9 +97,7 @@ async function start() {
     });
   } catch (error) {
     if (callback) history.replaceState(null, '', '/');
-    showMessage(error.error === 'access_denied'
-      ? 'This account does not have access to the workspace.'
-      : 'Sign-in could not be completed. Please try again.');
+    showMessage(signInErrorMessage(error));
   }
 
   if (user && location.pathname === '/workspace') {

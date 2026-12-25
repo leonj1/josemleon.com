@@ -34,7 +34,10 @@ Only the verified address `leonj1@gmail.com` can sign in. The site backend
 issuer's signature, client ID, expiration and account before releasing tokens.
 If the ID token omits email claims, the backend requires a verified address
 from the issuer's UserInfo endpoint for the same subject. A denied login
-returns 403 and leaves the public portfolio available.
+returns 403 and leaves the public portfolio available. Failed `/oidc/token`
+and `/oidc/session` requests write a JSON line to stderr for Railway logs.
+Those lines name the failed check and never include tokens, codes, or PKCE
+verifiers.
 
 The registered callback is `https://josemleon.com/callback`. The browser
 checks saved sessions with `POST /oidc/session` before restoring them.
