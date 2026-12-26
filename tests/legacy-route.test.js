@@ -69,11 +69,18 @@ test('preserves verified public links and existing writing', () => {
     'let-the-event-pick-the-destination',
   ]);
   assert.equal(resume.career[0].org, 'Blackstone');
+  assert.equal(resume.platform.body, 'Over four years, I scaled our platform from 1,000 to 250,000 requests per 5 minutes while maintaining a 99.9993% SLO.');
+  assert.deepEqual(resume.platform.facts, [
+    ['Throughput', '250,000 requests per 5 minutes'],
+    ['Starting throughput', '1,000 requests per 5 minutes'],
+    ['SLO', '99.9993%'],
+    ['Period', 'Four years'],
+  ]);
 });
 
 test('features only public repositories, each linked to its own page', () => {
   assert.deepEqual(featuredWork.map((item) => item.href), [
-    `${links.github}/VoiceStudio`,
+    `${links.github}/nighthawk`,
     `${links.github}/determined`,
   ]);
 });

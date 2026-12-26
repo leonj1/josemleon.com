@@ -27,7 +27,7 @@ export const zones = Object.freeze([
     place: 'se',
     kicker: 'Selected work',
     title: 'GitHub & Projects',
-    blurb: 'Python and Go. Featured: VoiceStudio and determined.',
+    blurb: 'TypeScript, Rust, and Go. Featured: nighthawk and determined.',
     cta: 'Browse @leonj1 →',
   },
   {
@@ -101,10 +101,10 @@ export const articles = Object.freeze([
 
 export const featuredWork = Object.freeze([
   {
-    name: 'VoiceStudio',
-    language: 'Python',
-    summary: 'VoiceStudio is the open-source, fully-local ElevenLabs alternative — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.',
-    href: 'https://github.com/leonj1/VoiceStudio',
+    name: 'nighthawk',
+    language: 'TypeScript',
+    summary: 'Platform status page that checks HTTP(S) health endpoints and tracks rolling uptime.',
+    href: 'https://github.com/leonj1/nighthawk',
     visibility: 'Public repository',
   },
   {
@@ -159,11 +159,11 @@ export const resume = Object.freeze({
   ],
   platform: {
     title: 'Systems at institutional scale',
-    body: 'Over four years, I scaled our platform from 1,000 to 250,000 requests per second while maintaining 99.99% availability.',
+    body: 'Over four years, I scaled our platform from 1,000 to 250,000 requests per 5 minutes while maintaining a 99.9993% SLO.',
     facts: [
-      ['Throughput', '250,000 requests per second'],
-      ['Starting throughput', '1,000 requests per second'],
-      ['Availability', '99.99%'],
+      ['Throughput', '250,000 requests per 5 minutes'],
+      ['Starting throughput', '1,000 requests per 5 minutes'],
+      ['SLO', '99.9993%'],
       ['Period', 'Four years'],
     ],
   },

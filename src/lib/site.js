@@ -148,7 +148,7 @@ function projectsPage() {
       </article>
     `).join('');
   return pageChrome('GitHub & Projects', 'Selected work', `
-    <p class="lede">Python and Go. The workshop lives on <a href="${links.github}" target="_blank" rel="noopener noreferrer">github.com/leonj1</a>.</p>
+    <p class="lede">TypeScript, Rust, and Go. The workshop lives on <a href="${links.github}" target="_blank" rel="noopener noreferrer">github.com/leonj1</a>.</p>
     <div class="work-grid">${cards}</div>
   `);
 }
