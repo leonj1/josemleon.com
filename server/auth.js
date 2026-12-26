@@ -54,7 +54,7 @@ export function createAuthHandler(origin = productionOrigin, request = fetch) {
     let payload;
     try {
       ({ payload } = await jwtVerify(idToken, keys, {
-        issuer: authority,
+        issuer: [authority, authority + '/'],
         audience: clientId,
         algorithms: ['RS256'],
         requiredClaims: ['sub', 'exp', 'iat'],

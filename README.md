@@ -39,8 +39,11 @@ and `/oidc/session` requests write a JSON line to stderr for Railway logs.
 Those lines name the failed check and never include tokens, codes, or PKCE
 verifiers.
 
-The registered callback is `https://josemleon.com/callback`. The browser
-checks saved sessions with `POST /oidc/session` before restoring them.
+The registered callback is `https://josemleon.com/callback`. The identity
+provider’s issuer identifier ends with a trailing slash; the callback accepts
+that `iss` value and the site authority without the slash. Failed sign-in
+shows a short client-side reason in the banner, never codes, state, or tokens.
+The browser checks saved sessions with `POST /oidc/session` before restoring them.
 Sign-out returns to `https://josemleon.com/`. The `/workspace` placeholders
 are part of the static HTML. Any future private data needs its own authorized
 backend route.
