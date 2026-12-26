@@ -84,6 +84,13 @@ test('releases tokens only after verifying the owner and returns a minimal profi
   assert.deepEqual(session.body, { sub: 'example', email: owner.email });
 });
 
+test('accepts ID tokens whose issuer matches the discovery document trailing slash', async () => {
+  const tokens = await issue({ ...owner, iss: authority + '/' });
+  const post = backend(tokens);
+  assert.equal((await post('/oidc/token', exchange)).status, 200);
+  assert.equal((await post('/oidc/session', tokens)).status, 200);
+});
+
 test('both routes deny other accounts, unverified email and missing email without leaking tokens', async () => {
   for (const claims of [
     { ...owner, email: 'someone@example.org' },

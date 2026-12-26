@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ErrorResponse, InMemoryWebStorage, OidcClient } from 'oidc-client-ts';
-import { createUserManager, restoreSession, signInErrorMessage } from '../src/lib/auth.js';
+import {
+  classifySignInError, createUserManager, renderSignInError, restoreSession, signInErrorMessage,
+} from '../src/lib/auth.js';
 import { FakeHistory } from './fake-history.js';
 
 const site = 'https://josemleon.com';
@@ -41,6 +43,20 @@ test('cleans the callback URL before exchanging the code and opens the workspace
   };
   assert.equal(await restoreSession(manager, url, history), user);
   assert.equal(history.replacements.at(-1).url, '/workspace');
+});
+
+test('accepts the identity provider callback issuer that includes a trailing slash', async () => {
+  const url = new URL('/callback?code=example&state=example&iss=' + issuer + '/', site);
+  let exchanged = false;
+  const manager = {
+    async signinRedirectCallback(href) {
+      exchanged = true;
+      assert.equal(href, url.href);
+      return user;
+    },
+  };
+  assert.equal(await restoreSession(manager, url, new FakeHistory()), user);
+  assert.equal(exchanged, true);
 });
 
 test('a failed callback leaves the public URL and never opens the workspace', async () => {
@@ -150,13 +166,65 @@ test('oidc-client-ts parses JSON 403/401/400 token errors, and callback 403 stay
   await assert.rejects(
     callbackAgainstTokenResponse(() => Response.json({ error: 'invalid_token' }, { status: 401 })),
     error => error.error === 'invalid_token'
-      && signInErrorMessage(error) === 'Sign-in could not be completed. Please try again.',
+      && signInErrorMessage(error) === 'Sign-in could not be completed. Please try again. (oauth_error:invalid_token)',
   );
   await assert.rejects(
     callbackAgainstTokenResponse(() => Response.json({ error: 'invalid_grant' }, { status: 400 })),
     error => error.error === 'invalid_grant'
-      && signInErrorMessage(error) === 'Sign-in could not be completed. Please try again.',
+      && signInErrorMessage(error) === 'Sign-in could not be completed. Please try again. (oauth_error:invalid_grant)',
   );
+});
+
+test('classifies callback failures without exposing codes, state or tokens', async () => {
+  const secretCode = 'super-secret-auth-code-value';
+  const secretState = 'super-secret-oidc-state-value';
+  const jwt = 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.signature';
+
+  assert.equal(
+    classifySignInError(new Error('No matching state found in storage'), new URL('/callback?code=' + secretCode + '&state=' + secretState, site)),
+    'missing_state_in_storage',
+  );
+  assert.equal(
+    classifySignInError(new Error('No state in response'), new URL('/callback?code=' + secretCode, site)),
+    'missing_callback_state',
+  );
+  assert.equal(
+    classifySignInError(new Error('Expected code in response'), new URL('/callback?state=' + secretState, site)),
+    'missing_callback_code',
+  );
+  assert.equal(
+    classifySignInError(new Error('Unexpected sign-in issuer'), new URL('/callback?code=' + secretCode + '&state=' + secretState + '&iss=https://example.org', site)),
+    'issuer_mismatch',
+  );
+  assert.equal(
+    classifySignInError(new Error('ignored'), new URL('/callback?error=invalid_target&state=' + secretState, site)),
+    'oauth_error:invalid_target',
+  );
+  assert.equal(
+    classifySignInError({ error: 'invalid_grant', message: 'token ' + jwt }, undefined),
+    'oauth_error:invalid_grant',
+  );
+
+  const leaked = classifySignInError(new Error('failed ' + secretCode + ' ' + jwt), undefined);
+  assert.equal(leaked.includes(secretCode), false);
+  assert.equal(leaked.includes(jwt), false);
+  assert.equal(leaked.includes(secretState), false);
+});
+
+test('renders a non-sensitive diagnostic in the sign-in error banner', async () => {
+  const banner = { textContent: '', hidden: true };
+  const url = new URL('/callback?code=secret-code&state=secret-state', site);
+  renderSignInError(banner, new Error('No matching state found in storage'), url);
+  assert.equal(banner.hidden, false);
+  assert.equal(
+    banner.textContent,
+    'Sign-in could not be completed. Please try again. (missing_state_in_storage)',
+  );
+  assert.equal(banner.textContent.includes('secret-code'), false);
+  assert.equal(banner.textContent.includes('secret-state'), false);
+
+  renderSignInError(banner, { error: 'access_denied' }, url);
+  assert.equal(banner.textContent, 'This account does not have access to the workspace.');
 });
 
 test('removes expired sessions and sessions missing an identity', async () => {

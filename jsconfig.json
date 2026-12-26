@@ -11,6 +11,8 @@
   },
   "include": [
     "src/main.js",
+    "src/lib/auth.js",
+    "src/lib/oidc-config.js",
     "src/lib/legacy-route.js",
     "src/lib/legacy-redirect.js",
     "src/lib/routes.js",
