@@ -44,9 +44,13 @@ provider’s issuer identifier ends with a trailing slash; the callback accepts
 that `iss` value and the site authority without the slash. Failed sign-in
 shows a short client-side reason in the banner, never codes, state, or tokens.
 The browser checks saved sessions with `POST /oidc/session` before restoring them.
-Sign-out returns to `https://josemleon.com/`. The `/workspace` placeholders
-are part of the static HTML. Any future private data needs its own authorized
-backend route.
+When signed in, **Sign out** appears in the site navigation and the workspace
+header. Sign-out clears the local OIDC session, redirects to the identity
+provider’s `/logout` endpoint with `post_logout_redirect_uri`, and returns to
+`https://josemleon.com/`. If that redirect cannot start, the site still removes
+the stored session and returns to the signed-out portfolio. The `/workspace`
+placeholders are part of the static HTML. Any future private data needs its own
+authorized backend route.
 
 Deploy the complete site image. Both Nginx configurations route `/oidc/` to
 a local Node process over a Unix socket. Vite development and preview use

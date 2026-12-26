@@ -31,7 +31,29 @@ function socialList(className = 'social-list') {
   )).join('')}</ul>`;
 }
 
-function navHTML(section) {
+/**
+ * @param {boolean} signedIn
+ * @param {boolean} [mobile]
+ */
+export function accountControlsHTML(signedIn, mobile = false) {
+  const loginId = mobile ? 'login-mobile' : 'login';
+  const logoutId = mobile ? 'sign-out-mobile' : 'sign-out';
+  const loginLabel = signedIn ? 'Workspace' : 'Sign in with Google';
+  const logout = signedIn
+    ? `<button class="account-button" id="${logoutId}" type="button">Sign out</button>`
+    : '';
+  return `
+        <div class="account-actions">
+          <button class="account-button" id="${loginId}" type="button">${loginLabel}</button>
+          ${logout}
+        </div>`;
+}
+
+/**
+ * @param {string | undefined} section
+ * @param {boolean} [signedIn]
+ */
+export function navHTML(section, signedIn = false) {
   const item = (href, label, id) => {
     const current = section === id ? ' aria-current="page"' : '';
     return `<a href="${href}" data-nav="${id}"${current}>${label}</a>`;
@@ -45,7 +67,7 @@ function navHTML(section) {
         ${item('/articles', 'Articles', 'articles')}
         ${item('/resume', 'Resume', 'resume')}
         <a href="${links.github}" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <button class="account-button" id="login" type="button">Sign in with Google</button>
+        ${accountControlsHTML(signedIn)}
       </nav>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" id="nav-toggle">Menu</button>
     </header>
@@ -54,7 +76,7 @@ function navHTML(section) {
       ${item('/articles', 'Articles', 'articles')}
       ${item('/resume', 'Resume', 'resume')}
       <a href="${links.github}" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <button class="account-button" id="login-mobile" type="button">Sign in with Google</button>
+      ${accountControlsHTML(signedIn, true)}
     </nav>
   `;
 }
@@ -324,10 +346,7 @@ export function startSite(root, options = {}) {
     const route = matchRoute(location.pathname);
     document.title = route.title;
     document.body.dataset.page = route.name;
-    root.innerHTML = `${navHTML(route.section)}${renderRoute(route)}`;
-    for (const login of Array.from(root.querySelectorAll('#login, #login-mobile'))) {
-      if (options.signedIn) login.textContent = 'Workspace';
-    }
+    root.innerHTML = `${navHTML(route.section, Boolean(options.signedIn))}${renderRoute(route)}`;
     bindChrome();
     bindHotspots();
     closeMobileNav();

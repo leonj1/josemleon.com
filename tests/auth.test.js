@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ErrorResponse, InMemoryWebStorage, OidcClient } from 'oidc-client-ts';
 import {
-  classifySignInError, createUserManager, renderSignInError, restoreSession, signInErrorMessage,
+  classifySignInError, createUserManager, renderSignInError, restoreSession, signInErrorMessage, signOut,
 } from '../src/lib/auth.js';
 import { FakeHistory } from './fake-history.js';
 
@@ -225,6 +225,82 @@ test('renders a non-sensitive diagnostic in the sign-in error banner', async () 
 
   renderSignInError(banner, { error: 'access_denied' }, url);
   assert.equal(banner.textContent, 'This account does not have access to the workspace.');
+});
+
+test('builds a provider logout redirect back to the registered site', async () => {
+  const manager = createUserManager(new InMemoryWebStorage());
+  const client = new OidcClient(manager.settings);
+  const withHint = new URL((await client.createSignoutRequest({ id_token_hint: 'id-token' })).url);
+  assert.equal(withHint.origin + withHint.pathname, issuer + '/logout');
+  assert.equal(withHint.searchParams.get('post_logout_redirect_uri'), site + '/');
+  assert.equal(withHint.searchParams.get('id_token_hint'), 'id-token');
+  assert.deepEqual(withHint.searchParams.getAll('client_id'), []);
+
+  const withoutHint = new URL((await client.createSignoutRequest({})).url);
+  assert.equal(withoutHint.searchParams.get('post_logout_redirect_uri'), site + '/');
+  assert.deepEqual(withoutHint.searchParams.getAll('client_id'), [manager.settings.client_id]);
+  assert.equal(await manager.metadataService.getEndSessionEndpoint(), issuer + '/logout');
+});
+
+test('sign-out redirects through the provider and keeps the local session until then', async () => {
+  let redirected = false;
+  const manager = {
+    signoutRedirect: async (args) => {
+      redirected = true;
+      assert.equal(args, undefined);
+    },
+    removeUser: async () => { throw new Error('removeUser should wait for the redirect path'); },
+  };
+  await signOut(manager, { replace: () => { throw new Error('should not fall back'); } });
+  assert.equal(redirected, true);
+});
+
+test('sign-out falls back to a local session clear when provider logout cannot start', async () => {
+  for (const failure of [
+    new Error('No end session endpoint'),
+    new Error('logout unavailable'),
+  ]) {
+    let removed = false;
+    let replaced;
+    const manager = {
+      signoutRedirect: async () => { throw failure; },
+      removeUser: async () => { removed = true; },
+    };
+    await signOut(manager, { replace: (url) => { replaced = url; } });
+    assert.equal(removed, true);
+    assert.equal(replaced, '/');
+  }
+});
+
+test('sign-out retries a failed local session clear before returning home', async () => {
+  let attempts = 0;
+  let replaced;
+  const manager = {
+    signoutRedirect: async () => { throw new Error('No end session endpoint'); },
+    removeUser: async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('storage blocked');
+    },
+  };
+  await signOut(manager, { replace: (url) => { replaced = url; } });
+  assert.equal(attempts, 2);
+  assert.equal(replaced, '/');
+});
+
+test('sign-out reports a local session clear that still fails after retry', async () => {
+  let attempts = 0;
+  const manager = {
+    signoutRedirect: async () => { throw new Error('No end session endpoint'); },
+    removeUser: async () => {
+      attempts += 1;
+      throw new Error('storage blocked');
+    },
+  };
+  await assert.rejects(
+    signOut(manager, { replace: () => { throw new Error('should not return home'); } }),
+    /storage blocked/,
+  );
+  assert.equal(attempts, 2);
 });
 
 test('removes expired sessions and sessions missing an identity', async () => {
