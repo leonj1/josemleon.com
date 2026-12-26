@@ -3,6 +3,7 @@ import {
   articleBySlug,
   articles,
   featuredWork,
+  isExternalArticle,
   links,
   resume,
   socialLinks,
@@ -174,15 +175,27 @@ function apiGeneratorPage() {
 }
 
 function articlesPage() {
-  const items = articles.map((article) => `
+  const items = articles.map((article) => {
+    const external = isExternalArticle(article);
+    const href = external ? article.href : `/articles/${article.slug}`;
+    const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
+    const hosted = external && article.hostedOn
+      ? ` · ${escapeHTML(article.hostedOn)}`
+      : '';
+    const source = external
+      ? `<p class="article-source"><a href="${escapeHTML(href)}"${attrs}>Read on ${escapeHTML(article.hostedOn || 'Substack')} →</a></p>`
+      : '';
+    return `
     <article class="article-card">
-      <p class="kicker">${escapeHTML(article.category)} · <time datetime="${article.isoDate}">${escapeHTML(article.date)}</time></p>
-      <h2><a href="/articles/${article.slug}">${escapeHTML(article.title)}</a></h2>
+      <p class="kicker">${escapeHTML(article.category)}${hosted} · <time datetime="${article.isoDate}">${escapeHTML(article.date)}</time></p>
+      <h2><a href="${escapeHTML(href)}"${attrs}>${escapeHTML(article.title)}</a></h2>
       <p>${escapeHTML(article.excerpt)}</p>
+      ${source}
     </article>
-  `).join('');
+  `;
+  }).join('');
   return pageChrome('Articles', 'Writing', `
-    <p class="lede">Notes on technology and travel. More writing lives on <a href="${links.substack}" target="_blank" rel="noopener noreferrer">Substack</a>.</p>
+    <p class="lede">Notes on technology and travel. Recent posts are hosted on <a href="${links.substack}" target="_blank" rel="noopener noreferrer">Substack</a>.</p>
     <div class="article-list">${items}</div>
   `);
 }

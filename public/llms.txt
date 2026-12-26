@@ -9,6 +9,8 @@
 
 ## Writing
 
+- [One Personal ID, No Matter Which Identity Provider I Use](https://leonj1.substack.com/p/one-personal-id-no-matter-which-identity): Switching between Okta, Auth0, WorkOS, and Clerk kept breaking my user records. So I built identity-store, which maps every provider's subject to one stable ID that I own. Hosted on Substack.
+- [Why I Built My Own Identity Provider in Rust (with an AI Assistant and an MCP Server)](https://leonj1.substack.com/p/why-i-built-my-own-identity-provider): Hitting Auth0's free-tier limits across personal experiments pushed me to build a small, Auth0-inspired OAuth 2.0 / OIDC server—and make it manageable through an approval-gated AI assistant and MCP. Hosted on Substack.
 - [Git Ten Commandments](https://josemleon.com/articles/git-ten-commandments): Ten rules for using Git effectively.
 - [Let the Event Pick the Destination](https://josemleon.com/articles/let-the-event-pick-the-destination): A comedy show becomes a trip to Atlanta.
 

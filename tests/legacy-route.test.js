@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LegacyRoute, legacyPageIds } from '../src/lib/legacy-route.js';
 import { matchRoute, pathForHash } from '../src/lib/routes.js';
-import { articles, featuredWork, links, resume } from '../src/lib/content.js';
+import { articles, featuredWork, isExternalArticle, links, localArticles, resume } from '../src/lib/content.js';
 import { FakeHistory } from './fake-history.js';
 
 const route = new LegacyRoute(legacyPageIds);
@@ -65,9 +65,22 @@ test('preserves verified public links and existing writing', () => {
   assert.equal(links.x, 'https://x.com/leonj1');
   assert.equal(links.linkedin, 'https://www.linkedin.com/in/josemleon/');
   assert.deepEqual(articles.map((article) => article.slug), [
+    'one-personal-id-no-matter-which-identity',
+    'why-i-built-my-own-identity-provider',
     'git-ten-commandments',
     'let-the-event-pick-the-destination',
   ]);
+  assert.deepEqual(localArticles().map((article) => article.slug), [
+    'git-ten-commandments',
+    'let-the-event-pick-the-destination',
+  ]);
+  assert.deepEqual(
+    articles.filter((article) => isExternalArticle(article)).map((article) => article.href),
+    [
+      'https://leonj1.substack.com/p/one-personal-id-no-matter-which-identity',
+      'https://leonj1.substack.com/p/why-i-built-my-own-identity-provider',
+    ],
+  );
   assert.equal(resume.career[0].org, 'Blackstone');
   assert.equal(resume.platform.body, 'Over four years, I scaled our platform from 1,000 to 250,000 requests per 5 minutes while maintaining a 99.9993% SLO.');
   assert.deepEqual(resume.platform.facts, [

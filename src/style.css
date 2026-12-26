@@ -440,6 +440,7 @@ button { cursor: pointer; color: inherit; }
   letter-spacing: 0.12em;
   color: var(--cyan);
 }
+.article-card .article-source { margin-top: 12px; }
 
 /* Articles index: fills and spacing separate things, not rules. */
 body[data-page="articles"] .site-nav { border-bottom-color: transparent; }
