@@ -2,7 +2,7 @@
 import './lib/legacy-redirect.js';
 import './style.css';
 import './workspace.css';
-import { createUserManager, renderSignInError, restoreSession, siteOrigin } from './lib/auth.js';
+import { createUserManager, renderSignInError, restoreSession, signOut, siteOrigin } from './lib/auth.js';
 import { startSite } from './lib/site.js';
 
 const loading = document.getElementById('loading');
@@ -32,12 +32,13 @@ function showWorkspace(manager, user) {
       }
     });
   });
-  document.getElementById('logout').addEventListener('click', async () => {
+  document.getElementById('logout').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    if (button instanceof HTMLButtonElement) button.disabled = true;
     try {
-      await manager.signoutRedirect({ extraQueryParams: { client_id: manager.settings.client_id } });
-    } catch {
-      await manager.removeUser();
-      location.replace('/');
+      await signOut(manager);
+    } finally {
+      if (button instanceof HTMLButtonElement) button.disabled = false;
     }
   });
   workspace.hidden = false;
@@ -57,6 +58,20 @@ async function showPortfolio(manager, user) {
   app.addEventListener('click', async (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+    const logout = target.closest('#logout, #logout-mobile');
+    if (logout instanceof HTMLButtonElement) {
+      if (!manager) {
+        location.replace('/');
+        return;
+      }
+      logout.disabled = true;
+      try {
+        await signOut(manager);
+      } finally {
+        logout.disabled = false;
+      }
+      return;
+    }
     const login = target.closest('#login, #login-mobile');
     if (!(login instanceof HTMLButtonElement)) return;
     if (user) return location.assign('/workspace');

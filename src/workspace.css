@@ -76,4 +76,5 @@
   #workspace nav a { margin-top: 0; }
   .workspace-bar { flex-wrap: wrap; }
   #account-name { order: 1; width: 100%; margin-left: 0; }
+  #logout { min-height: 44px; }
 }

@@ -196,3 +196,27 @@ export async function restoreSession(manager, url, history, request = fetch) {
     throw error;
   }
 }
+
+/**
+ * End the local OIDC session and, when the provider supports it, the identity
+ * session. `signoutRedirect` already calls `removeUser()` before navigating.
+ * If the provider has no `end_session_endpoint`, or the redirect cannot start,
+ * clear storage and return to the signed-out site.
+ *
+ * @param {Pick<UserManager, 'signoutRedirect' | 'removeUser' | 'settings'>} manager
+ * @param {Pick<Location, 'replace'>} [nav]
+ */
+export async function signOut(manager, nav = location) {
+  try {
+    await manager.signoutRedirect({
+      extraQueryParams: { client_id: manager.settings.client_id },
+    });
+  } catch {
+    try {
+      await manager.removeUser();
+    } catch {
+      // Storage may already be gone; still leave the signed-in UI.
+    }
+    nav.replace('/');
+  }
+}

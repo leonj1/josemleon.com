@@ -85,7 +85,15 @@ button { cursor: pointer; color: inherit; }
 .nav-links {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 22px;
+}
+
+.account-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .nav-links a,
@@ -112,6 +120,11 @@ button { cursor: pointer; color: inherit; }
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 6px 12px;
+}
+
+.account-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 .nav-toggle,
@@ -535,9 +548,15 @@ pre {
     font-size: 16px;
     text-align: left;
   }
+  .mobile-nav .account-actions {
+    display: grid;
+    gap: 8px;
+    margin-top: 6px;
+  }
   .mobile-nav .account-button {
     width: fit-content;
-    margin-top: 6px;
+    min-height: 44px;
+    padding: 10px 14px;
   }
 
   .lab-lobby { display: none; }
