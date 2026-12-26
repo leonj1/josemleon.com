@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { articles, apiGenerator } from '../src/lib/content.js';
+import { apiGenerator, localArticles } from '../src/lib/content.js';
 
 const SITE = 'https://josemleon.com';
 
@@ -11,7 +11,7 @@ function publicPageUrls() {
     `${SITE}/projects`,
     `${SITE}/projects/${apiGenerator.slug}`,
     `${SITE}/articles`,
-    ...articles.map((article) => `${SITE}/articles/${article.slug}`),
+    ...localArticles().map((article) => `${SITE}/articles/${article.slug}`),
     `${SITE}/resume`,
   ];
 }

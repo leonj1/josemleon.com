@@ -53,12 +53,32 @@ export const zones = Object.freeze([
     place: 'sw',
     kicker: 'Writing',
     title: 'Articles',
-    blurb: 'Notes on Git, shipping, and travel. Also on Substack.',
+    blurb: 'Notes on identity, Git, and travel. Recent posts on Substack.',
     cta: 'Read the articles →',
   },
 ]);
 
 export const articles = Object.freeze([
+  {
+    slug: 'one-personal-id-no-matter-which-identity',
+    title: 'One Personal ID, No Matter Which Identity Provider I Use',
+    category: 'Technical',
+    date: 'December 25, 2026',
+    isoDate: '2026-12-25',
+    excerpt: 'Switching between Okta, Auth0, WorkOS, and Clerk kept breaking my user records. So I built identity-store, which maps every provider\'s subject to one stable ID that I own.',
+    href: 'https://leonj1.substack.com/p/one-personal-id-no-matter-which-identity',
+    hostedOn: 'Substack',
+  },
+  {
+    slug: 'why-i-built-my-own-identity-provider',
+    title: 'Why I Built My Own Identity Provider in Rust (with an AI Assistant and an MCP Server)',
+    category: 'Technical',
+    date: 'December 25, 2026',
+    isoDate: '2026-12-25',
+    excerpt: 'Hitting Auth0\'s free-tier limits across personal experiments pushed me to build a small, Auth0-inspired OAuth 2.0 / OIDC server—and make it manageable through an approval-gated AI assistant and MCP.',
+    href: 'https://leonj1.substack.com/p/why-i-built-my-own-identity-provider',
+    hostedOn: 'Substack',
+  },
   {
     slug: 'git-ten-commandments',
     title: 'Git Ten Commandments',
@@ -169,6 +189,17 @@ export const resume = Object.freeze({
   },
 });
 
+/**
+ * @param {{ href?: string }} article
+ */
+export function isExternalArticle(article) {
+  return typeof article.href === 'string' && article.href.startsWith('http');
+}
+
+export function localArticles() {
+  return articles.filter((article) => !isExternalArticle(article));
+}
+
 export function articleBySlug(slug) {
-  return articles.find((article) => article.slug === slug);
+  return localArticles().find((article) => article.slug === slug);
 }
