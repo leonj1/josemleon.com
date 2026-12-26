@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /workspace
+Disallow: /callback
+Disallow: /oidc/
+
+Sitemap: https://josemleon.com/sitemap.xml

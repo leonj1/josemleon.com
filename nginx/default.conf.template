@@ -5,6 +5,17 @@ server {
     index index.html;
     include /etc/nginx/oidc.conf;
 
+    location = /sitemap.xml {
+        types { application/xml xml; }
+        default_type application/xml;
+        try_files /sitemap.xml =404;
+    }
+
+    location = /robots.txt {
+        default_type text/plain;
+        try_files /robots.txt =404;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }

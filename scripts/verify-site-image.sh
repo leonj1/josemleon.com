@@ -43,6 +43,17 @@ home_response=$(docker exec "$PLAIN_CONTAINER" wget -S -O - http://127.0.0.1/ 2>
 echo "$home_response" | grep -Eq 'HTTP/[0-9.]+ 200' || fail "GET / did not return 200"
 echo "$home_response" | grep -q '<!doctype html' || fail "GET / did not return SPA HTML"
 
+sitemap_response=$(docker exec "$PLAIN_CONTAINER" wget -S -O - http://127.0.0.1/sitemap.xml 2>&1) || fail "GET /sitemap.xml failed"
+echo "$sitemap_response" | grep -Eq 'HTTP/[0-9.]+ 200' || fail "GET /sitemap.xml did not return 200"
+echo "$sitemap_response" | grep -Eiq 'Content-Type: (application|text)/xml' || fail "GET /sitemap.xml did not return an XML content type"
+echo "$sitemap_response" | grep -q '<urlset ' || fail "GET /sitemap.xml did not return sitemap XML"
+echo "$sitemap_response" | grep -q '<!doctype html' && fail "GET /sitemap.xml fell back to SPA HTML"
+
+robots_response=$(docker exec "$PLAIN_CONTAINER" wget -S -O - http://127.0.0.1/robots.txt 2>&1) || fail "GET /robots.txt failed"
+echo "$robots_response" | grep -Eq 'HTTP/[0-9.]+ 200' || fail "GET /robots.txt did not return 200"
+echo "$robots_response" | grep -q 'Sitemap: https://josemleon.com/sitemap.xml' || fail "GET /robots.txt did not reference the sitemap"
+echo "$robots_response" | grep -q '<!doctype html' && fail "GET /robots.txt fell back to SPA HTML"
+
 callback=$(docker exec "$PLAIN_CONTAINER" wget -q -O - 'http://127.0.0.1/callback?code=test') || fail "GET /callback failed"
 echo "$callback" | grep -q '<!doctype html' || fail "GET /callback did not return SPA HTML"
 docker logs "$PLAIN_CONTAINER" 2>&1 | grep -q 'code=test' && fail "callback code entered the access log"
