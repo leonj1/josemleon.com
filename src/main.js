@@ -58,7 +58,7 @@ async function showPortfolio(manager, user) {
   app.addEventListener('click', async (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const logout = target.closest('#logout, #logout-mobile');
+    const logout = target.closest('#sign-out, #sign-out-mobile');
     if (logout instanceof HTMLButtonElement) {
       if (!manager) {
         location.replace('/');

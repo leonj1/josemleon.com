@@ -230,27 +230,29 @@ test('renders a non-sensitive diagnostic in the sign-in error banner', async () 
 test('builds a provider logout redirect back to the registered site', async () => {
   const manager = createUserManager(new InMemoryWebStorage());
   const client = new OidcClient(manager.settings);
-  const request = await client.createSignoutRequest({
-    id_token_hint: 'id-token',
-    extraQueryParams: { client_id: manager.settings.client_id },
-  });
-  const url = new URL(request.url);
-  assert.equal(url.origin + url.pathname, issuer + '/logout');
-  assert.equal(url.searchParams.get('post_logout_redirect_uri'), site + '/');
-  assert.equal(url.searchParams.get('id_token_hint'), 'id-token');
-  assert.equal(url.searchParams.get('client_id'), manager.settings.client_id);
+  const withHint = new URL((await client.createSignoutRequest({ id_token_hint: 'id-token' })).url);
+  assert.equal(withHint.origin + withHint.pathname, issuer + '/logout');
+  assert.equal(withHint.searchParams.get('post_logout_redirect_uri'), site + '/');
+  assert.equal(withHint.searchParams.get('id_token_hint'), 'id-token');
+  assert.deepEqual(withHint.searchParams.getAll('client_id'), []);
+
+  const withoutHint = new URL((await client.createSignoutRequest({})).url);
+  assert.equal(withoutHint.searchParams.get('post_logout_redirect_uri'), site + '/');
+  assert.deepEqual(withoutHint.searchParams.getAll('client_id'), [manager.settings.client_id]);
   assert.equal(await manager.metadataService.getEndSessionEndpoint(), issuer + '/logout');
 });
 
 test('sign-out redirects through the provider and keeps the local session until then', async () => {
-  let redirected;
+  let redirected = false;
   const manager = {
-    settings: { client_id: 'site-client' },
-    signoutRedirect: async (args) => { redirected = args; },
+    signoutRedirect: async (args) => {
+      redirected = true;
+      assert.equal(args, undefined);
+    },
     removeUser: async () => { throw new Error('removeUser should wait for the redirect path'); },
   };
   await signOut(manager, { replace: () => { throw new Error('should not fall back'); } });
-  assert.deepEqual(redirected, { extraQueryParams: { client_id: 'site-client' } });
+  assert.equal(redirected, true);
 });
 
 test('sign-out falls back to a local session clear when provider logout cannot start', async () => {
@@ -261,7 +263,6 @@ test('sign-out falls back to a local session clear when provider logout cannot s
     let removed = false;
     let replaced;
     const manager = {
-      settings: { client_id: 'site-client' },
       signoutRedirect: async () => { throw failure; },
       removeUser: async () => { removed = true; },
     };
@@ -274,7 +275,6 @@ test('sign-out falls back to a local session clear when provider logout cannot s
 test('sign-out still returns home if clearing storage also fails', async () => {
   let replaced;
   const manager = {
-    settings: { client_id: 'site-client' },
     signoutRedirect: async () => { throw new Error('No end session endpoint'); },
     removeUser: async () => { throw new Error('storage blocked'); },
   };

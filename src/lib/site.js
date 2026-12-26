@@ -37,7 +37,7 @@ function socialList(className = 'social-list') {
  */
 export function accountControlsHTML(signedIn, mobile = false) {
   const loginId = mobile ? 'login-mobile' : 'login';
-  const logoutId = mobile ? 'logout-mobile' : 'logout';
+  const logoutId = mobile ? 'sign-out-mobile' : 'sign-out';
   const loginLabel = signedIn ? 'Workspace' : 'Sign in with Google';
   const logout = signedIn
     ? `<button class="account-button" id="${logoutId}" type="button">Sign out</button>`
