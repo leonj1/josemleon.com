@@ -272,14 +272,35 @@ test('sign-out falls back to a local session clear when provider logout cannot s
   }
 });
 
-test('sign-out still returns home if clearing storage also fails', async () => {
+test('sign-out retries a failed local session clear before returning home', async () => {
+  let attempts = 0;
   let replaced;
   const manager = {
     signoutRedirect: async () => { throw new Error('No end session endpoint'); },
-    removeUser: async () => { throw new Error('storage blocked'); },
+    removeUser: async () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('storage blocked');
+    },
   };
   await signOut(manager, { replace: (url) => { replaced = url; } });
+  assert.equal(attempts, 2);
   assert.equal(replaced, '/');
+});
+
+test('sign-out reports a local session clear that still fails after retry', async () => {
+  let attempts = 0;
+  const manager = {
+    signoutRedirect: async () => { throw new Error('No end session endpoint'); },
+    removeUser: async () => {
+      attempts += 1;
+      throw new Error('storage blocked');
+    },
+  };
+  await assert.rejects(
+    signOut(manager, { replace: () => { throw new Error('should not return home'); } }),
+    /storage blocked/,
+  );
+  assert.equal(attempts, 2);
 });
 
 test('removes expired sessions and sessions missing an identity', async () => {

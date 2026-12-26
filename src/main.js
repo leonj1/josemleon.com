@@ -37,6 +37,8 @@ function showWorkspace(manager, user) {
     if (button instanceof HTMLButtonElement) button.disabled = true;
     try {
       await signOut(manager);
+    } catch {
+      showMessage('Could not sign out. Allow browser storage and try again.');
     } finally {
       if (button instanceof HTMLButtonElement) button.disabled = false;
     }
@@ -67,6 +69,8 @@ async function showPortfolio(manager, user) {
       logout.disabled = true;
       try {
         await signOut(manager);
+      } catch {
+        showMessage('Could not sign out. Allow browser storage and try again.');
       } finally {
         logout.disabled = false;
       }
