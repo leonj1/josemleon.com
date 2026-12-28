@@ -25,12 +25,10 @@ function renderTemplate(source, vars) {
   });
 }
 
-function relativeLocation(location, expected) {
+function publicationLocation(location, expected) {
   assert.equal(typeof location, 'string');
   assert.equal(location, expected);
-  assert.equal(location.startsWith('/'), true, location);
-  assert.equal(/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(location), false, location);
-  assert.equal(location.includes('://'), false, location);
+  assert.equal(location.startsWith('https://leonj1.substack.com'), true, location);
   assert.equal(location.includes(':8080'), false, location);
 }
 
@@ -114,21 +112,27 @@ async function assertRedirect(port, path, expected) {
     headers: { Host: 'josemleon.com' },
   });
   assert.equal(response.status, 301, path);
-  relativeLocation(response.headers.get('location'), expected);
+  publicationLocation(response.headers.get('location'), expected);
 }
 
+const publication = 'https://leonj1.substack.com';
 const cases = [
-  ['/Blog', '/articles'],
-  ['/blog/', '/articles'],
-  ['/Blog/travel', '/articles'],
-  ['/Blog/git-ten-commandments', '/articles/git-ten-commandments'],
-  ['/BLOG/Git-Ten-Commandments', '/articles/git-ten-commandments'],
-  ['/blog/let-the-event-pick-the-destination/', '/articles/let-the-event-pick-the-destination'],
-  ['/Blog/unknown-legacy-post', '/articles/unknown-legacy-post'],
-  ['/Blog/git-ten-commandments?utm=1', '/articles/git-ten-commandments?utm=1'],
+  ['/articles', publication],
+  ['/articles/', publication],
+  ['/Articles/git-ten-commandments', publication],
+  ['/articles/let-the-event-pick-the-destination/', publication],
+  ['/Blog', publication],
+  ['/blog/', publication],
+  ['/Blog/travel', publication],
+  ['/Blog/git-ten-commandments', publication],
+  ['/BLOG/Git-Ten-Commandments', publication],
+  ['/blog/let-the-event-pick-the-destination/', publication],
+  ['/Blog/unknown-legacy-post', publication],
+  ['/Blog/git-ten-commandments?utm=1', `${publication}?utm=1`],
+  ['/articles/git-ten-commandments?utm=1', `${publication}?utm=1`],
 ];
 
-test('default nginx template 301s legacy /Blog URLs with relative Location headers', {
+test('default nginx template 301s retired writing URLs to the Substack publication', {
   skip: nginxBin ? false : 'nginx is not installed',
 }, async () => {
   await withNginx('default.conf.template', { PORT: '8080' }, async (port) => {
@@ -138,7 +142,7 @@ test('default nginx template 301s legacy /Blog URLs with relative Location heade
   });
 });
 
-test('metrics nginx template 301s legacy /Blog URLs with relative Location headers', {
+test('metrics nginx template 301s retired writing URLs to the Substack publication', {
   skip: nginxBin ? false : 'nginx is not installed',
 }, async () => {
   await withNginx('metrics.conf.template', {

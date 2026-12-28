@@ -5,10 +5,12 @@ builder's lab: a full-viewport room illustration with hotspot pins for
 Projects, Resume, and Articles. Section pages are dark editorial
 views with a **Back to Lab** link.
 
-Pages use clean paths (`/projects`, `/articles`, `/resume`).
-Older `/Blog` and `/Blog/<slug>` URLs 301 to `/articles` and `/articles/<slug>`
-in nginx (`nginx/legacy-redirects.conf`). Explorer hashes (`/#git`,
-`/#api-generator`) are still rewritten on load (`src/lib/legacy-route.js`).
+Pages use clean paths (`/projects`, `/resume`). Articles live on
+[Jose's Substack](https://leonj1.substack.com). `/articles`, `/articles/*`,
+`/Blog`, `/Blog/*`, and `/blog/*` 301 to that publication in nginx
+(`nginx/legacy-redirects.conf`). Explorer hashes (`/#git`, `/#writing`)
+now open the publication; `/#api-generator` still rewrites on load
+(`src/lib/legacy-route.js`).
 Each public page sets `<link rel="canonical">` to its `https://josemleon.com`
 sitemap URL.
 

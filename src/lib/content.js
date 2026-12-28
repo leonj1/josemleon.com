@@ -2,7 +2,7 @@
 
 export const links = Object.freeze({
   github: 'https://github.com/leonj1',
-  substack: 'https://substack.com/@leonj1',
+  substack: 'https://leonj1.substack.com',
   x: 'https://x.com/leonj1',
   linkedin: 'https://www.linkedin.com/in/josemleon/',
   email: 'mailto:leonj1@gmail.com',
@@ -47,7 +47,7 @@ export const zones = Object.freeze([
     id: 'articles',
     n: '03',
     label: 'Articles',
-    href: '/articles',
+    href: links.substack,
     x: 51.2,
     y: 55.2,
     place: 'sw',

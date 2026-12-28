@@ -1,6 +1,9 @@
 // Maps URLs from the previous React site (e.g. /Blog/git-ten-commandments)
 // and the later explorer hashes onto the lab site paths, so old links and
-// bookmarks keep landing on the right page.
+// bookmarks keep landing on the right page. Retired writing URLs go to the
+// Substack publication.
+import { isPublicationPath, PUBLICATION_URL } from './publication-redirect.js';
+
 export class LegacyRoute {
   /** @param {Readonly<Record<string, string>>} pageIds legacy path → site path */
   constructor(pageIds) {
@@ -12,25 +15,44 @@ export class LegacyRoute {
    * @returns {string | undefined}
    */
   pageFor(pathname) {
+    if (isPublicationPath(pathname)) return PUBLICATION_URL;
     const key = pathname.toLowerCase().replace(/\/+$/, '');
     return this.pageIds[key];
   }
 
   /**
-   * @param {Pick<Location, 'pathname' | 'hash'>} location
+   * @param {Pick<Location, 'pathname' | 'hash'> & { search?: string, replace?: (url: string) => void }} location
    * @param {Pick<History, 'replaceState'>} history
    */
   rewrite(location, history) {
     const page = this.pageFor(location.pathname);
     if (page !== undefined) {
-      history.replaceState(null, '', page);
+      go(page, location, history);
       return;
     }
     const hashPath = hashToPath(location.hash);
     if (hashPath && normalize(location.pathname) === '/') {
-      history.replaceState(null, '', hashPath);
+      go(hashPath, location, history);
     }
   }
+}
+
+/**
+ * @param {string} page
+ * @param {{ search?: string, replace?: (url: string) => void }} location
+ * @param {Pick<History, 'replaceState'>} history
+ */
+function go(page, location, history) {
+  if (/^https?:\/\//.test(page)) {
+    const href = `${page}${location.search || ''}`;
+    if (typeof location.replace === 'function') {
+      location.replace(href);
+      return;
+    }
+    history.replaceState(null, '', href);
+    return;
+  }
+  history.replaceState(null, '', page);
 }
 
 /**
@@ -52,16 +74,8 @@ function normalize(pathname) {
 
 export const legacyPageIds = Object.freeze({
   '/home': '/',
-  '/blog': '/articles',
-  '/blog/technical': '/articles',
-  '/blog/managerial': '/articles',
-  '/blog/personal': '/articles',
-  '/blog/travel': '/articles',
-  '/blog/git-ten-commandments': '/articles/git-ten-commandments',
-  '/blog/let-the-event-pick-the-destination': '/articles/let-the-event-pick-the-destination',
   '/projects': '/projects',
   '/projects/api-generator': '/projects/api-generator',
-  '/writing': '/articles',
   '/maker-lab': '/',
   '/resume': '/resume',
 });
@@ -74,9 +88,9 @@ export const legacyHashIds = Object.freeze({
   workshop: '/projects',
   'api-generator': '/projects/api-generator',
   agents: '/',
-  writing: '/articles',
-  git: '/articles/git-ten-commandments',
-  travel: '/articles/let-the-event-pick-the-destination',
+  writing: PUBLICATION_URL,
+  git: PUBLICATION_URL,
+  travel: PUBLICATION_URL,
   contact: '/resume',
   credits: '/',
 });

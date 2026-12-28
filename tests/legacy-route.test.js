@@ -6,11 +6,26 @@ import { articles, featuredWork, isExternalArticle, links, localArticles, resume
 import { FakeHistory } from './fake-history.js';
 
 const route = new LegacyRoute(legacyPageIds);
+const publication = links.substack;
 
-test('rewrites a legacy blog post path to its article page', () => {
+function fakeLocation(pathname, hash = '', search = '') {
+  return {
+    pathname,
+    hash,
+    search,
+    replacements: [],
+    replace(url) {
+      this.replacements.push(url);
+    },
+  };
+}
+
+test('rewrites a legacy blog post path to the Substack publication', () => {
   const history = new FakeHistory();
-  route.rewrite({ pathname: '/Blog/git-ten-commandments', hash: '' }, history);
-  assert.deepEqual(history.replacements, [{ state: null, unused: '', url: '/articles/git-ten-commandments' }]);
+  const location = fakeLocation('/Blog/git-ten-commandments');
+  route.rewrite(location, history);
+  assert.deepEqual(location.replacements, [publication]);
+  assert.deepEqual(history.replacements, []);
 });
 
 test('matches legacy paths case-insensitively and ignores trailing slashes', () => {
@@ -19,30 +34,32 @@ test('matches legacy paths case-insensitively and ignores trailing slashes', () 
   assert.deepEqual(history.replacements, [{ state: null, unused: '', url: '/projects/api-generator' }]);
 });
 
-test('maps every legacy index and post to a lab page', () => {
+test('maps every legacy writing path to the Substack publication', () => {
   assert.deepEqual(
-    ['/Blog', '/Blog/travel', '/projects', '/Blog/let-the-event-pick-the-destination'].map((p) => route.pageFor(p)),
-    ['/articles', '/articles', '/projects', '/articles/let-the-event-pick-the-destination'],
+    ['/Blog', '/Blog/travel', '/articles', '/articles/let-the-event-pick-the-destination', '/projects'].map((p) => route.pageFor(p)),
+    [publication, publication, publication, publication, '/projects'],
   );
 });
 
-test('does not rewrite removed articles to lab pages', () => {
-  assert.equal(route.pageFor('/Blog/the-iterative-mindset'), undefined);
-  assert.equal(route.pageFor('/Blog/leading-engineering-teams-at-scale'), undefined);
+test('rewrites previously removed blog articles to the Substack publication', () => {
+  assert.equal(route.pageFor('/Blog/the-iterative-mindset'), publication);
+  assert.equal(route.pageFor('/Blog/leading-engineering-teams-at-scale'), publication);
 });
 
 test('leaves the root and unknown paths untouched', () => {
   const history = new FakeHistory();
   route.rewrite({ pathname: '/', hash: '' }, history);
-  route.rewrite({ pathname: '/Blog/no-such-post', hash: '' }, history);
+  route.rewrite({ pathname: '/no-such-page', hash: '' }, history);
   assert.deepEqual(history.replacements, []);
 });
 
-test('rewrites explorer hashes onto lab paths', () => {
+test('rewrites explorer hashes onto the publication or lab paths', () => {
   const history = new FakeHistory();
-  route.rewrite({ pathname: '/', hash: '#git' }, history);
-  assert.deepEqual(history.replacements, [{ state: null, unused: '', url: '/articles/git-ten-commandments' }]);
+  const location = fakeLocation('/', '#git');
+  route.rewrite(location, history);
+  assert.deepEqual(location.replacements, [publication]);
   assert.equal(pathForHash('#workshop'), '/projects');
+  assert.equal(pathForHash('#writing'), publication);
 });
 
 test('sends the retired Maker Lab page to the homepage', () => {
@@ -53,7 +70,7 @@ test('sends the retired Maker Lab page to the homepage', () => {
   assert.equal(pathForHash('#agents'), '/');
 });
 
-test('every mapped path is a known lab route', () => {
+test('every mapped lab path is a known lab route', () => {
   for (const page of Object.values(legacyPageIds)) {
     assert.notEqual(matchRoute(page).name, 'missing', `missing route ${page}`);
   }
@@ -61,7 +78,7 @@ test('every mapped path is a known lab route', () => {
 
 test('preserves verified public links and existing writing', () => {
   assert.equal(links.github, 'https://github.com/leonj1');
-  assert.equal(links.substack, 'https://substack.com/@leonj1');
+  assert.equal(links.substack, 'https://leonj1.substack.com');
   assert.equal(links.x, 'https://x.com/leonj1');
   assert.equal(links.linkedin, 'https://www.linkedin.com/in/josemleon/');
   assert.deepEqual(articles.map((article) => article.slug), [

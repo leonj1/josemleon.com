@@ -65,20 +65,19 @@ assert_redirect() {
     echo "$response" | grep -Eq 'HTTP/[0-9.]+ 301' || fail "GET ${path} did not return 301"
     location=$(echo "$response" | tr -d '\r' | awk 'tolower($1) == "location:" { print $2; exit }')
     [ -n "$location" ] || fail "GET ${path} did not send a Location header"
-    [ "$location" = "$expected" ] || fail "GET ${path} redirected to ${location}, expected relative ${expected}"
-    echo "$location" | grep -Eq '^[a-zA-Z][a-zA-Z0-9+.-]*:' && fail "GET ${path} Location ${location} included a scheme"
+    [ "$location" = "$expected" ] || fail "GET ${path} redirected to ${location}, expected ${expected}"
     echo "$location" | grep -q ':8080' && fail "GET ${path} Location ${location} included port 8080"
 }
-assert_redirect "$PLAIN_CONTAINER" /Blog /articles
-assert_redirect "$PLAIN_CONTAINER" /blog/ /articles
-assert_redirect "$PLAIN_CONTAINER" /Blog/travel /articles
-assert_redirect "$PLAIN_CONTAINER" /Blog/git-ten-commandments /articles/git-ten-commandments
-assert_redirect "$PLAIN_CONTAINER" /BLOG/Git-Ten-Commandments /articles/git-ten-commandments
-assert_redirect "$PLAIN_CONTAINER" /blog/let-the-event-pick-the-destination/ /articles/let-the-event-pick-the-destination
-assert_redirect "$PLAIN_CONTAINER" '/Blog/git-ten-commandments?utm=1' '/articles/git-ten-commandments?utm=1'
-
-article_response=$(docker exec "$PLAIN_CONTAINER" wget -S -O - "$SITE_ORIGIN"/articles/git-ten-commandments 2>&1) || fail "GET /articles/git-ten-commandments failed"
-echo "$article_response" | grep -Eq 'HTTP/[0-9.]+ 200' || fail "GET /articles/git-ten-commandments did not return 200"
+PUBLICATION="https://leonj1.substack.com"
+assert_redirect "$PLAIN_CONTAINER" /articles "$PUBLICATION"
+assert_redirect "$PLAIN_CONTAINER" /articles/git-ten-commandments "$PUBLICATION"
+assert_redirect "$PLAIN_CONTAINER" /Blog "$PUBLICATION"
+assert_redirect "$PLAIN_CONTAINER" /blog/ "$PUBLICATION"
+assert_redirect "$PLAIN_CONTAINER" /Blog/travel "$PUBLICATION"
+assert_redirect "$PLAIN_CONTAINER" /Blog/git-ten-commandments "$PUBLICATION"
+assert_redirect "$PLAIN_CONTAINER" /BLOG/Git-Ten-Commandments "$PUBLICATION"
+assert_redirect "$PLAIN_CONTAINER" /blog/let-the-event-pick-the-destination/ "$PUBLICATION"
+assert_redirect "$PLAIN_CONTAINER" '/Blog/git-ten-commandments?utm=1' "${PUBLICATION}?utm=1"
 
 callback=$(docker exec "$PLAIN_CONTAINER" wget -q -O - "${SITE_ORIGIN}/callback?code=test") || fail "GET /callback failed"
 echo "$callback" | grep -q '<!doctype html' || fail "GET /callback did not return SPA HTML"
@@ -120,7 +119,8 @@ done
 [ "$(docker inspect -f '{{.State.Running}}' "$PROXY_CONTAINER")" = true ] || fail "proxy container did not stay up"
 echo "$proxy_config" | grep -q 'proxy_pass http://metrics-ingest:9091/metrics' || fail "proxy config was not rendered correctly"
 echo "$proxy_config" | grep -q 'absolute_redirect off;' || fail "proxy config did not disable absolute redirects"
-assert_redirect "$PROXY_CONTAINER" /Blog/git-ten-commandments /articles/git-ten-commandments
+assert_redirect "$PROXY_CONTAINER" /Blog/git-ten-commandments "$PUBLICATION"
+assert_redirect "$PROXY_CONTAINER" /articles "$PUBLICATION"
 check_auth "$PROXY_CONTAINER"
 
 # Bundle assertions: the default build must contain no web-vitals code, the
