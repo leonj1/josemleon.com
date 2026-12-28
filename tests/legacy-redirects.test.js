@@ -16,6 +16,13 @@ test('both nginx templates include the legacy blog redirects', () => {
   assert.match(dockerfile, /COPY nginx\/legacy-redirects\.conf \/etc\/nginx\/legacy-redirects\.conf/);
 });
 
+test('both nginx templates emit relative redirects behind the TLS proxy', () => {
+  for (const template of [defaultTemplate, metricsTemplate]) {
+    assert.match(template, /listen \$\{PORT\};/);
+    assert.match(template, /absolute_redirect off;/);
+  }
+});
+
 test('nginx 301s /Blog and /blog roots to /articles', () => {
   assert.match(redirects, /location ~\* \^\/blog\/\?\$ \{\s*return 301 \/articles\$is_args\$args;/);
   assert.equal(route.pageFor('/Blog'), '/articles');

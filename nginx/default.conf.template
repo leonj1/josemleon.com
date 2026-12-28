@@ -1,6 +1,9 @@
 server {
     listen ${PORT};
     server_name _;
+    # TLS terminates in front of this process. Relative 301 Location headers
+    # keep clients on https://josemleon.com instead of http://host:${PORT}.
+    absolute_redirect off;
     root /usr/share/nginx/html;
     index index.html;
     include /etc/nginx/oidc.conf;
