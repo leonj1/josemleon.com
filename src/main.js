@@ -1,5 +1,6 @@
 // Must run before the site reads location on load.
 import './lib/legacy-redirect.js';
+import './lib/canonical-sync.js';
 import './style.css';
 import './workspace.css';
 import { createUserManager, renderSignInError, restoreSession, siteOrigin } from './lib/auth.js';
@@ -19,6 +20,7 @@ function showMessage(text) {
  */
 function showWorkspace(manager, user) {
   document.title = 'Workspace — Jose M. Leon';
+  document.querySelector('link[rel="canonical"]')?.remove();
   document.getElementById('account-name').textContent = user.profile.name || user.profile.email || 'Signed in';
   const workspace = document.getElementById('workspace');
   const buttons = Array.from(workspace.querySelectorAll('nav button'));
