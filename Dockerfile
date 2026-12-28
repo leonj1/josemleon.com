@@ -17,6 +17,7 @@ COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx/metrics.conf.template /etc/nginx/site-templates/metrics.conf.template
 COPY nginx/default.conf.template /etc/nginx/site-templates/default.conf.template
 COPY nginx/oidc.conf /etc/nginx/oidc.conf
+COPY nginx/legacy-redirects.conf /etc/nginx/legacy-redirects.conf
 COPY nginx/start-site.sh /usr/local/bin/start-site.sh
 RUN chmod +x /usr/local/bin/start-site.sh && chmod -R a+rX /app
 EXPOSE 80

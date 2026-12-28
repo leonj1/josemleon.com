@@ -4,6 +4,7 @@ server {
     root /usr/share/nginx/html;
     index index.html;
     include /etc/nginx/oidc.conf;
+    include /etc/nginx/legacy-redirects.conf;
 
     location = /metrics {
         proxy_pass http://${INGEST_HOST}:${INGEST_PORT}/metrics;

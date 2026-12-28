@@ -54,6 +54,23 @@ echo "$robots_response" | grep -Eq 'HTTP/[0-9.]+ 200' || fail "GET /robots.txt d
 echo "$robots_response" | grep -q 'Sitemap: https://josemleon.com/sitemap.xml' || fail "GET /robots.txt did not reference the sitemap"
 echo "$robots_response" | grep -q '<!doctype html' && fail "GET /robots.txt fell back to SPA HTML"
 
+assert_redirect() {
+    path="$1"
+    expected="$2"
+    response=$(docker exec "$PLAIN_CONTAINER" wget -S --max-redirect=0 -O - "http://127.0.0.1${path}" 2>&1 || true)
+    echo "$response" | grep -Eq 'HTTP/[0-9.]+ 301' || fail "GET ${path} did not return 301"
+    echo "$response" | grep -Eiq "Location: ([^[:space:]]*)?${expected}([?[:space:]]|$)" || fail "GET ${path} did not redirect to ${expected}"
+}
+assert_redirect /Blog /articles
+assert_redirect /blog/ /articles
+assert_redirect /Blog/travel /articles
+assert_redirect /Blog/git-ten-commandments /articles/git-ten-commandments
+assert_redirect /BLOG/Git-Ten-Commandments /articles/git-ten-commandments
+assert_redirect /blog/let-the-event-pick-the-destination/ /articles/let-the-event-pick-the-destination
+
+article_response=$(docker exec "$PLAIN_CONTAINER" wget -S -O - http://127.0.0.1/articles/git-ten-commandments 2>&1) || fail "GET /articles/git-ten-commandments failed"
+echo "$article_response" | grep -Eq 'HTTP/[0-9.]+ 200' || fail "GET /articles/git-ten-commandments did not return 200"
+
 callback=$(docker exec "$PLAIN_CONTAINER" wget -q -O - 'http://127.0.0.1/callback?code=test') || fail "GET /callback failed"
 echo "$callback" | grep -q '<!doctype html' || fail "GET /callback did not return SPA HTML"
 docker logs "$PLAIN_CONTAINER" 2>&1 | grep -q 'code=test' && fail "callback code entered the access log"

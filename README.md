@@ -6,8 +6,11 @@ Projects, Resume, and Articles. Section pages are dark editorial
 views with a **Back to Lab** link.
 
 Pages use clean paths (`/projects`, `/articles`, `/resume`).
-Older `/Blog/<slug>` URLs and explorer hashes (`/#git`, `/#api-generator`)
-are rewritten on load (`src/lib/legacy-route.js`).
+Older `/Blog` and `/Blog/<slug>` URLs 301 to `/articles` and `/articles/<slug>`
+in nginx (`nginx/legacy-redirects.conf`). Explorer hashes (`/#git`,
+`/#api-generator`) are still rewritten on load (`src/lib/legacy-route.js`).
+Each public page sets `<link rel="canonical">` to its `https://josemleon.com`
+sitemap URL.
 
 | Path | Purpose |
 |------|---------|

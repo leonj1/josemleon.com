@@ -9,6 +9,7 @@ import {
   socialLinks,
   zones,
 } from './content.js';
+import { applyCanonical } from './canonical.js';
 import { matchRoute, normalizePath, pathForHash } from './routes.js';
 
 const MOBILE_QUERY = '(max-width: 767px)';
@@ -336,6 +337,7 @@ export function startSite(root, options = {}) {
     }
     const route = matchRoute(location.pathname);
     document.title = route.title;
+    applyCanonical(document, location.pathname);
     document.body.dataset.page = route.name;
     root.innerHTML = `${navHTML(route.section)}${renderRoute(route)}`;
     for (const login of Array.from(root.querySelectorAll('#login, #login-mobile'))) {
