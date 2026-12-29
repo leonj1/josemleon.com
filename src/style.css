@@ -12,6 +12,7 @@
   --amber-soft: #e8c48a;
   --cyan: #38bdf8;
   --nav-h: 62px;
+  --site-footer-h: 44px;
   color-scheme: dark;
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
   background: var(--bg);
@@ -117,11 +118,11 @@ button { cursor: pointer; color: inherit; }
 .nav-toggle,
 .mobile-nav { display: none; }
 
-.home-main { min-height: calc(100dvh - var(--nav-h)); }
+.home-main { min-height: calc(100dvh - var(--nav-h) - var(--site-footer-h)); }
 
 .lab-lobby {
   position: relative;
-  height: calc(100dvh - var(--nav-h));
+  height: calc(100dvh - var(--nav-h) - var(--site-footer-h));
   overflow: hidden;
   background: #05070a;
 }
@@ -130,8 +131,8 @@ button { cursor: pointer; color: inherit; }
   position: absolute;
   left: 50%;
   top: 50%;
-  width: max(100%, calc((100dvh - var(--nav-h)) * 16 / 9));
-  height: max(calc(100dvh - var(--nav-h)), calc(100vw * 9 / 16));
+  width: max(100%, calc((100dvh - var(--nav-h) - var(--site-footer-h)) * 16 / 9));
+  height: max(calc(100dvh - var(--nav-h) - var(--site-footer-h)), calc(100vw * 9 / 16));
   transform: translate(-50%, -50%);
 }
 
@@ -512,6 +513,20 @@ pre {
 .social-list a:hover { color: var(--amber-soft); }
 .fine-print { color: #94a3b8; font-size: 13px; }
 
+.site-footer {
+  min-height: var(--site-footer-h);
+  padding: 12px 28px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.site-footer p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
+
 @media (max-width: 767px) {
   .site-nav { padding: 0 16px; }
   .nav-links { display: none; }
@@ -582,6 +597,7 @@ pre {
   .resume-intro { flex-direction: column; }
   .article-card { padding: 22px 20px; }
   .article-card h2 { font-size: 22px; }
+  .site-footer { padding: 12px 16px 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
