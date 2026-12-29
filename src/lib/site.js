@@ -259,6 +259,14 @@ function missingPage() {
   `);
 }
 
+function siteFooter() {
+  return `
+    <footer class="site-footer">
+      <p>The views expressed here are my own and do not represent those of my employer.</p>
+    </footer>
+  `;
+}
+
 function homePage() {
   const mobile = window.matchMedia(MOBILE_QUERY).matches;
   return `
@@ -339,7 +347,7 @@ export function startSite(root, options = {}) {
     document.title = route.title;
     applyCanonical(document, location.pathname);
     document.body.dataset.page = route.name;
-    root.innerHTML = `${navHTML(route.section)}${renderRoute(route)}`;
+    root.innerHTML = `${navHTML(route.section)}${renderRoute(route)}${siteFooter()}`;
     for (const login of Array.from(root.querySelectorAll('#login, #login-mobile'))) {
       if (options.signedIn) login.textContent = 'Workspace';
     }
