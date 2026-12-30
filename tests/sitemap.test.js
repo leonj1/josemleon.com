@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { apiGenerator, localArticles } from '../src/lib/content.js';
+import { apiGenerator } from '../src/lib/content.js';
 
 const SITE = 'https://josemleon.com';
 
@@ -10,8 +10,6 @@ function publicPageUrls() {
     `${SITE}/`,
     `${SITE}/projects`,
     `${SITE}/projects/${apiGenerator.slug}`,
-    `${SITE}/articles`,
-    ...localArticles().map((article) => `${SITE}/articles/${article.slug}`),
     `${SITE}/resume`,
   ];
 }
@@ -32,6 +30,8 @@ test('sitemap.xml lists every current public page with canonical apex URLs', () 
   assert.equal(xml.includes('/workspace'), false);
   assert.equal(xml.includes('/callback'), false);
   assert.equal(xml.includes('/oidc/'), false);
+  assert.equal(xml.includes('/articles'), false);
+  assert.equal(xml.includes('/blog'), false);
 });
 
 test('robots.txt points crawlers at the canonical sitemap', () => {

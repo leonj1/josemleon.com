@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { localArticles } from '../src/lib/content.js';
+import { links } from '../src/lib/content.js';
 import { LegacyRoute, legacyPageIds } from '../src/lib/legacy-route.js';
 
 const redirects = readFileSync(new URL('../nginx/legacy-redirects.conf', import.meta.url), 'utf8');
@@ -9,6 +9,7 @@ const defaultTemplate = readFileSync(new URL('../nginx/default.conf.template', i
 const metricsTemplate = readFileSync(new URL('../nginx/metrics.conf.template', import.meta.url), 'utf8');
 const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
 const route = new LegacyRoute(legacyPageIds);
+const publication = links.substack;
 
 test('both nginx templates include the legacy blog redirects', () => {
   assert.match(defaultTemplate, /include \/etc\/nginx\/legacy-redirects\.conf;/);
@@ -23,29 +24,24 @@ test('both nginx templates emit relative redirects behind the TLS proxy', () => 
   }
 });
 
-test('nginx 301s /Blog and /blog roots to /articles', () => {
-  assert.match(redirects, /location ~\* \^\/blog\/\?\$ \{\s*return 301 \/articles\$is_args\$args;/);
-  assert.equal(route.pageFor('/Blog'), '/articles');
-  assert.equal(route.pageFor('/blog/'), '/articles');
+test('nginx 301s /articles and /articles/* to the Substack publication', () => {
+  assert.match(redirects, /location ~\* \^\/\(articles\|blog\)\(\/\.\*\)\?\$ \{\s*return 301 https:\/\/leonj1\.substack\.com\$is_args\$args;/);
+  assert.equal(route.pageFor('/articles'), publication);
+  assert.equal(route.pageFor('/Articles/'), publication);
+  assert.equal(route.pageFor('/articles/git-ten-commandments'), publication);
 });
 
-test('nginx 301s old blog categories to /articles', () => {
-  assert.match(redirects, /location ~\* \^\/blog\/\(technical\|managerial\|personal\|travel\)\/\?\$ \{\s*return 301 \/articles\$is_args\$args;/);
+test('nginx 301s /Blog, /blog, and nested writing paths to the Substack publication', () => {
+  assert.equal(route.pageFor('/Blog'), publication);
+  assert.equal(route.pageFor('/blog/'), publication);
   for (const category of ['technical', 'managerial', 'personal', 'travel']) {
-    assert.equal(route.pageFor(`/Blog/${category}`), '/articles');
+    assert.equal(route.pageFor(`/Blog/${category}`), publication);
   }
+  assert.equal(route.pageFor('/Blog/git-ten-commandments'), publication);
+  assert.equal(route.pageFor('/blog/unknown-legacy-post'), publication);
 });
 
-test('nginx 301s hosted article slugs to the lowercase /articles URL', () => {
-  for (const article of localArticles()) {
-    const pattern = new RegExp(
-      String.raw`location ~\* \^\/blog\/${article.slug}\/\?\$ \{\s*return 301 \/articles\/${article.slug}\$is_args\$args;`,
-    );
-    assert.match(redirects, pattern, article.slug);
-    assert.equal(route.pageFor(`/Blog/${article.slug}`), `/articles/${article.slug}`);
-  }
-});
-
-test('nginx 301s remaining /Blog/<slug> paths to /articles/<slug>', () => {
-  assert.match(redirects, /location ~\* \^\/blog\/\(\[\^\/\]\+\)\/\?\$ \{\s*return 301 \/articles\/\$1\$is_args\$args;/);
+test('nginx 301s the retired /writing alias to the Substack publication', () => {
+  assert.match(redirects, /location ~\* \^\/writing\/\?\$ \{\s*return 301 https:\/\/leonj1\.substack\.com\$is_args\$args;/);
+  assert.equal(route.pageFor('/writing'), publication);
 });

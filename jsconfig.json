@@ -15,6 +15,7 @@
     "src/lib/oidc-config.js",
     "src/lib/legacy-route.js",
     "src/lib/legacy-redirect.js",
+    "src/lib/publication-redirect.js",
     "src/lib/canonical.js",
     "src/lib/canonical-sync.js",
     "src/lib/routes.js",

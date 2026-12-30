@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applyCanonical, canonicalHref, CANONICAL_ORIGIN } from '../src/lib/canonical.js';
-import { apiGenerator, localArticles } from '../src/lib/content.js';
+import { apiGenerator } from '../src/lib/content.js';
 
 function sitemapLocs(xml) {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
@@ -13,8 +13,6 @@ function publicPaths() {
     '/',
     '/projects',
     `/projects/${apiGenerator.slug}`,
-    '/articles',
-    ...localArticles().map((article) => `/articles/${article.slug}`),
     '/resume',
   ];
 }
@@ -64,24 +62,26 @@ test('canonical URLs match the sitemap for every public page', () => {
 
 test('canonical URLs ignore trailing slashes except on the homepage', () => {
   assert.equal(canonicalHref('/'), `${CANONICAL_ORIGIN}/`);
-  assert.equal(canonicalHref('/articles/'), `${CANONICAL_ORIGIN}/articles`);
-  assert.equal(canonicalHref('/articles/git-ten-commandments/'), `${CANONICAL_ORIGIN}/articles/git-ten-commandments`);
+  assert.equal(canonicalHref('/projects/'), `${CANONICAL_ORIGIN}/projects`);
+  assert.equal(canonicalHref('/projects/api-generator/'), `${CANONICAL_ORIGIN}/projects/api-generator`);
   assert.equal(canonicalHref('/resume/'), `${CANONICAL_ORIGIN}/resume`);
 });
 
-test('private, auth, and missing pages have no canonical URL', () => {
+test('private, auth, redirected, and missing pages have no canonical URL', () => {
   assert.equal(canonicalHref('/workspace'), undefined);
   assert.equal(canonicalHref('/callback'), undefined);
+  assert.equal(canonicalHref('/articles'), undefined);
+  assert.equal(canonicalHref('/articles/git-ten-commandments'), undefined);
   assert.equal(canonicalHref('/articles/no-such-post'), undefined);
   assert.equal(canonicalHref('/no-such-page'), undefined);
 });
 
 test('applyCanonical writes, updates, and removes the link tag', () => {
   const { doc, links } = fakeDocument();
-  applyCanonical(doc, '/articles/git-ten-commandments');
+  applyCanonical(doc, '/projects/api-generator');
   assert.equal(links.length, 1);
   assert.equal(links[0].getAttribute('rel'), 'canonical');
-  assert.equal(links[0].getAttribute('href'), `${CANONICAL_ORIGIN}/articles/git-ten-commandments`);
+  assert.equal(links[0].getAttribute('href'), `${CANONICAL_ORIGIN}/projects/api-generator`);
 
   applyCanonical(doc, '/resume');
   assert.equal(links.length, 1);

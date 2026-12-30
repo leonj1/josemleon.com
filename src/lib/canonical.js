@@ -1,4 +1,3 @@
-import { articleBySlug } from './content.js';
 import { matchRoute, normalizePath } from './routes.js';
 
 /** Apex origin used by the sitemap and every public canonical URL. */
@@ -15,7 +14,6 @@ export function canonicalHref(pathname) {
   const path = normalizePath(pathname);
   const route = matchRoute(path);
   if (route.name === 'missing' || route.name === 'workspace') return undefined;
-  if (route.name === 'article' && !articleBySlug(route.slug || '')) return undefined;
   if (path === '/') return `${CANONICAL_ORIGIN}/`;
   return `${CANONICAL_ORIGIN}${path}`;
 }

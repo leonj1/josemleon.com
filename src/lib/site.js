@@ -1,15 +1,13 @@
 import {
   apiGenerator,
-  articleBySlug,
-  articles,
   featuredWork,
-  isExternalArticle,
   links,
   resume,
   socialLinks,
   zones,
 } from './content.js';
 import { applyCanonical } from './canonical.js';
+import { isPublicationPath, publicationRedirectHref } from './publication-redirect.js';
 import { matchRoute, normalizePath, pathForHash } from './routes.js';
 
 const MOBILE_QUERY = '(max-width: 767px)';
@@ -36,7 +34,8 @@ function socialList(className = 'social-list') {
 function navHTML(section) {
   const item = (href, label, id) => {
     const current = section === id ? ' aria-current="page"' : '';
-    return `<a href="${href}" data-nav="${id}"${current}>${label}</a>`;
+    const external = href.startsWith('http') ? ' target="_blank" rel="noopener noreferrer"' : '';
+    return `<a href="${href}" data-nav="${id}"${current}${external}>${label}</a>`;
   };
   return `
     <a class="skip-link" href="#main">Skip to content</a>
@@ -44,7 +43,7 @@ function navHTML(section) {
       <a class="brand" href="/" data-nav="home">Jose M. Leon</a>
       <nav class="nav-links" aria-label="Primary">
         ${item('/projects', 'Projects', 'projects')}
-        ${item('/articles', 'Articles', 'articles')}
+        ${item(links.substack, 'Articles', 'articles')}
         ${item('/resume', 'Resume', 'resume')}
         <a href="${links.github}" target="_blank" rel="noopener noreferrer">GitHub</a>
         <button class="account-button" id="login" type="button">Sign in with Google</button>
@@ -53,7 +52,7 @@ function navHTML(section) {
     </header>
     <nav class="mobile-nav" id="mobile-nav" hidden aria-label="Primary">
       ${item('/projects', 'Projects', 'projects')}
-      ${item('/articles', 'Articles', 'articles')}
+      ${item(links.substack, 'Articles', 'articles')}
       ${item('/resume', 'Resume', 'resume')}
       <a href="${links.github}" target="_blank" rel="noopener noreferrer">GitHub</a>
       <button class="account-button" id="login-mobile" type="button">Sign in with Google</button>
@@ -74,9 +73,13 @@ function introCard(mobile = false) {
   `;
 }
 
+function externalAttrs(href) {
+  return href.startsWith('http') ? ' target="_blank" rel="noopener noreferrer"' : '';
+}
+
 function hotspotHTML(zone) {
   return `
-    <a class="hotspot" href="${zone.href}" data-zone="${zone.id}" data-place="${zone.place}" style="--x:${zone.x}%;--y:${zone.y}%">
+    <a class="hotspot" href="${zone.href}" data-zone="${zone.id}" data-place="${zone.place}" style="--x:${zone.x}%;--y:${zone.y}%"${externalAttrs(zone.href)}>
       <span class="pin" aria-hidden="true"><span class="ring"></span><span class="core"></span></span>
       <span class="hotspot-label"><span class="n">${zone.n}</span>${escapeHTML(zone.label)}</span>
       <span class="preview-card" role="tooltip">
@@ -112,7 +115,7 @@ function lobbyMobile() {
       ${introCard(true)}
       <div class="stack-cards">
         ${zones.map((zone) => `
-          <a class="stack-card" href="${zone.href}">
+          <a class="stack-card" href="${zone.href}"${externalAttrs(zone.href)}>
             <span class="kicker">${zone.n} · ${escapeHTML(zone.kicker)}</span>
             <strong>${escapeHTML(zone.label)}</strong>
             <span>${escapeHTML(zone.blurb)}</span>
@@ -173,48 +176,6 @@ function apiGeneratorPage() {
     </table>
     <p><a href="/projects">← All projects</a></p>
   `);
-}
-
-function articlesPage() {
-  const items = articles.map((article) => {
-    const external = isExternalArticle(article);
-    const href = external ? article.href : `/articles/${article.slug}`;
-    const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
-    const hosted = external && article.hostedOn
-      ? ` · ${escapeHTML(article.hostedOn)}`
-      : '';
-    const source = external
-      ? `<p class="article-source"><a href="${escapeHTML(href)}"${attrs}>Read on ${escapeHTML(article.hostedOn || 'Substack')} →</a></p>`
-      : '';
-    return `
-    <article class="article-card">
-      <p class="kicker">${escapeHTML(article.category)}${hosted} · <time datetime="${article.isoDate}">${escapeHTML(article.date)}</time></p>
-      <h2><a href="${escapeHTML(href)}"${attrs}>${escapeHTML(article.title)}</a></h2>
-      <p>${escapeHTML(article.excerpt)}</p>
-      ${source}
-    </article>
-  `;
-  }).join('');
-  return pageChrome('Articles', 'Writing', `
-    <p class="lede">Notes on technology and travel. Recent posts are hosted on <a href="${links.substack}" target="_blank" rel="noopener noreferrer">Substack</a>.</p>
-    <div class="article-list">${items}</div>
-  `);
-}
-
-function articlePage(slug) {
-  const article = articleBySlug(slug);
-  if (!article) return missingPage();
-  let body = `<p class="meta">${escapeHTML(article.category)} · <time datetime="${article.isoDate}">${escapeHTML(article.date)}</time></p>`;
-  if (article.commandments) {
-    body += `<ol>${article.commandments.map((line) => `<li>${escapeHTML(line)}</li>`).join('')}</ol>`;
-    if (article.original) {
-      body += `<p><a href="${escapeHTML(article.original)}" target="_blank" rel="noopener noreferrer">View original article</a></p>`;
-    }
-  } else {
-    body += article.paragraphs.map((paragraph) => `<p>${escapeHTML(paragraph)}</p>`).join('');
-  }
-  body += `<p><a href="/articles">← All articles</a></p>`;
-  return pageChrome(article.title, 'Article', body);
 }
 
 function resumePage() {
@@ -281,14 +242,6 @@ function renderRoute(route) {
     case 'home': return homePage();
     case 'projects': return projectsPage();
     case 'project': return apiGeneratorPage();
-    case 'articles': return articlesPage();
-    case 'article': {
-      const article = articleBySlug(route.slug || '');
-      if (article) {
-        document.title = `${article.title} — Jose M. Leon`;
-      }
-      return articlePage(route.slug || '');
-    }
     case 'resume': return resumePage();
     default: return missingPage();
   }
@@ -339,8 +292,16 @@ export function startSite(root, options = {}) {
   }
 
   function render() {
+    if (isPublicationPath(location.pathname)) {
+      location.replace(publicationRedirectHref(location.search));
+      return;
+    }
     const hashPath = pathForHash(location.hash);
     if (hashPath && normalizePath(location.pathname) === '/') {
+      if (hashPath.startsWith('http')) {
+        location.replace(`${hashPath}${location.search}`);
+        return;
+      }
       history.replaceState(null, '', hashPath);
     }
     const route = matchRoute(location.pathname);
