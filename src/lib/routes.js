@@ -37,7 +37,7 @@ export function pathForHash(hash) {
  */
 export function matchRoute(pathname) {
   const path = normalizePath(pathname);
-  if (path === '/') return { name: 'home', title: 'Jose M. Leon — josemleon.com' };
+  if (path === '/') return { name: 'home', title: 'Jose M. Leon — AI Engineering and Cloud Platforms' };
   if (path === '/projects') return { name: 'projects', title: 'Projects — Jose M. Leon', section: 'projects' };
   if (path === '/projects/api-generator') {
     return { name: 'project', title: 'api-generator — Jose M. Leon', section: 'projects', slug: 'api-generator' };
