@@ -19,6 +19,7 @@
     "src/lib/canonical-sync.js",
     "src/lib/routes.js",
     "src/lib/content.js",
+    "src/lib/llms.js",
     "src/lib/site.js"
   ]
 }

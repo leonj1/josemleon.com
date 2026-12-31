@@ -17,6 +17,7 @@ sitemap URL.
 | `index.html` | App shell markup |
 | `src/style.css` | Lab and editorial styles |
 | `src/lib/content.js` | Resume, projects, writing, and verified links |
+| `src/lib/llms.js` | Source data for `/llms.txt`. `npm run build` regenerates `public/llms.txt` from this file |
 | `src/lib/site.js` | Lobby, section pages, and client-side routing |
 | `src/main.js` | Vite entry: legacy redirect, styles, site, optional Web Vitals |
 | `scripts/hero/` | Blood source and original artwork for the [homepage image](PERFORMANCE.md#homepage-image-experiment) |

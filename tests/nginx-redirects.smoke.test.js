@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, copyFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -46,7 +46,7 @@ async function waitForNginx(port) {
   throw new Error(`nginx did not start on port ${port}`);
 }
 
-async function withNginx(templateName, vars, run) {
+async function withNginx(templateName, vars, run, extraFiles = []) {
   // Avoid probing a different service already listening on the usual dev port.
   const probe = createServer();
   await new Promise((resolve, reject) => {
@@ -62,6 +62,9 @@ async function withNginx(templateName, vars, run) {
   mkdirSync(html);
   mkdirSync(logs);
   writeFileSync(join(html, 'index.html'), '<!doctype html><title>ok</title>');
+  for (const fileName of extraFiles) {
+    copyFileSync(join(repoRoot, 'public', fileName), join(html, fileName));
+  }
 
   const rendered = renderTemplate(
     readFileSync(join(repoRoot, 'nginx', templateName), 'utf8'),
@@ -174,5 +177,44 @@ for (const template of ['default.conf.template', 'metrics.conf.template']) {
         assert.equal(response.headers.get('link'), expected, path);
       }
     });
+  });
+}
+
+const iconFiles = [
+  ['/favicon.ico', 'image/x-icon', 'favicon.ico'],
+  ['/favicon.svg', 'image/svg+xml', 'favicon.svg'],
+  ['/apple-touch-icon.png', 'image/png', 'apple-touch-icon.png'],
+  ['/icon-192.png', 'image/png', 'icon-192.png'],
+  ['/icon-512.png', 'image/png', 'icon-512.png'],
+  ['/site.webmanifest', 'application/manifest+json', 'site.webmanifest'],
+];
+
+for (const template of ['default.conf.template', 'metrics.conf.template']) {
+  test(template + ' 404s missing site icons instead of returning the SPA HTML fallback', {
+    skip: nginxBin ? false : 'nginx is not installed',
+  }, async () => {
+    await withNginx(template, { INGEST_HOST: '127.0.0.1', INGEST_PORT: '9091' }, async port => {
+      for (const [urlPath] of iconFiles) {
+        const missing = await fetch(`http://127.0.0.1:${port}${urlPath}`);
+        assert.equal(missing.status, 404, urlPath);
+        assert.equal((await missing.text()).includes('<!doctype html>'), false, urlPath);
+      }
+    });
+  });
+
+  test(template + ' serves site icons as images instead of the SPA HTML fallback', {
+    skip: nginxBin ? false : 'nginx is not installed',
+  }, async () => {
+    const extraFiles = iconFiles.map(([, , fileName]) => fileName);
+    await withNginx(template, { INGEST_HOST: '127.0.0.1', INGEST_PORT: '9091' }, async port => {
+      for (const [urlPath, contentType, fileName] of iconFiles) {
+        const response = await fetch(`http://127.0.0.1:${port}${urlPath}`);
+        assert.equal(response.status, 200, urlPath);
+        assert.equal(response.headers.get('content-type')?.split(';')[0], contentType, urlPath);
+        const body = Buffer.from(await response.arrayBuffer());
+        assert.equal(body.equals(readFileSync(join(repoRoot, 'public', fileName))), true, urlPath);
+        assert.equal(body.subarray(0, 15).toString('utf8').includes('<!doctype html>'), false, urlPath);
+      }
+    }, extraFiles);
   });
 }
