@@ -22,12 +22,12 @@ test('private, missing and unknown article paths never start document observers'
   }
 });
 
-test('route timings ignore hidden, superseded and private views and normalize paths', (t) => {
+function setupRouteTiming(t) {
   const frames = [];
   const beacons = [];
   const globals = {
     location: { pathname: '/projects' },
-    document: { hidden: false },
+    document: Object.assign(new EventTarget(), { hidden: false }),
     requestAnimationFrame: callback => frames.push(callback),
     navigator: { sendBeacon(url, body) { beacons.push([url, JSON.parse(body)]); return true; } },
   };
@@ -39,6 +39,28 @@ test('route timings ignore hidden, superseded and private views and normalize pa
       else delete globalThis[key];
     });
   }
+  return { frames, beacons };
+}
+
+test('route timings discard a tab switch between frames and resume on the next navigation', (t) => {
+  const { frames, beacons } = setupRouteTiming(t);
+  reportRoute();
+  frames.shift()();
+  document.hidden = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  frames.shift()();
+  assert.equal(beacons.length, 0);
+
+  location.pathname = '/articles';
+  reportRoute();
+  while (frames.length) frames.shift()();
+  assert.deepEqual(beacons.map(([, metric]) => metric.path), ['/articles']);
+});
+
+test('route timings ignore hidden, superseded and private views and normalize paths', (t) => {
+  const { frames, beacons } = setupRouteTiming(t);
   reportRoute();
   location.pathname = '/callback';
   reportRoute();

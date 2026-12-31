@@ -45,7 +45,8 @@ HTTP 204 responses, LCP against the browser's paint observer, and the entry
 and destination labels. The click from home opens Projects. Other pages go
 back home. Only the document loads are ranked. ROUTE estimates the time from
 a router update to the second animation frame, excluding late image loads.
-It is separate from the browser's load event and Core Web Vitals.
+The reporter discards the sample if the tab is hidden at any point during
+that interval. ROUTE is separate from the browser's load event and Core Web Vitals.
 
 The chart uses nearest-rank percentiles. The phase boundaries are independent
 medians. Resource bars show request start through response end for one actual
