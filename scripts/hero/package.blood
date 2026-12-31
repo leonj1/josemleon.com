@@ -1,0 +1,7 @@
+Package {
+    name: "hero"
+    toolchain: "0.0.28"
+    entry: "hero.main"
+    caps: [.Fs]
+    deps: [Dep { name: "image", source: .Blood }]
+}

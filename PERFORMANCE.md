@@ -112,3 +112,87 @@ The experiment changed only a temporary preview.
 These small synthetic samples help prioritize experiments. Visitor devices,
 real network conditions, caching and production server compression can all
 change the results.
+
+## Homepage image experiment
+
+The original browser code inserted the same image tag in both layouts.
+[`scripts/hero/main.blood`](scripts/hero/main.blood) now generates their
+shared markup and the JPEG ahead of time. It reads the original outside
+`public/`, checks the aspect ratio and uses
+[Blood's image package](https://github.com/anomalyco/blood/blob/v0.0.28/pkg/image/README.md)
+to encode a 1280 × 720 JPEG at quality 85 with 4:2:0 chroma subsampling.
+The download shrank from 253,893 to 123,832 bytes (51.2%). The encoding is
+lossy. FFmpeg measured structural similarity (SSIM) of 0.976 against the
+original, where 1 would indicate identical frames.
+
+Both Nginx templates now send a preload hint only for requests to `/`.
+It lets the browser start the image before the app renders. Nginx cannot
+see URL fragments, so legacy links such as `/#git` can still preload the
+image before the app redirects. In-app navigation uses the same JPEG.
+
+### Reproduce
+
+The generated files are checked in. Regular Vite and Docker builds require
+no Blood installation. To change the artwork or encoding, install
+[Blood 0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28)
+and its native compiler prerequisites, then run the following from the site root.
+
+```sh
+(cd scripts/hero && blood pkg fetch)
+npm run hero
+```
+
+The generator always reads `scripts/hero/original.jpg`. Its test checks both
+generated files against the source and verifies the decoded dimensions.
+After installing the crawl dependencies above, run the comparison and full crawl.
+
+```sh
+npm run perf -- --compare-hero
+npm run perf
+```
+
+### Results on 2026-12-31
+
+The comparison rotates four variants for seven rounds in fresh Chromium 161
+contexts at 1365 × 768, 5 Mbps and 80 ms latency. All use the same app bundle
+and URL. The preview varies only the JPEG bytes and the root response's Link
+header. The crawl verifies one image request on home, none on other initial
+loads, and that the image remains the largest paint on home. Individual
+comparison samples are in `performance.local/hero.json`. Times are medians
+in milliseconds except the last column.
+
+| Homepage variant | JPEG start | JPEG end | FCP | Load | LCP | p75 LCP |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original JPEG | 251 | 747 | 220 | 749 | 816 | 820 |
+| Blood JPEG | 246 | 534 | 216 | 535 | 596 | 600 |
+| Original JPEG + preload | 89 | 644 | 220 | 646 | 720 | 724 |
+| Blood JPEG + preload | 89 | 433 | 224 | 435 | 500 | 504 |
+
+The smaller JPEG saved 220 ms of LCP (27%). With preloading, the total
+saving was 316 ms (39%). The main script finished later with both changes
+(284 vs 239 ms) while first paint moved by 4 ms. The improvement comes
+from fewer bytes and earlier discovery. This experiment gives no evidence
+of a language runtime speed advantage. Blood runs offline and visitors
+download no additional code. The six other routes painted text and showed
+no comparable image bottleneck.
+
+### Full crawl after the change
+
+The independent 98-visit rerun collected 490 measurements. The two sets
+of homepage medians differ slightly because the full crawl rotates pages
+and the comparison rotates image variants. All times are in milliseconds.
+
+| Page | Local load | Local LCP | 5 Mbps load | 5 Mbps LCP | 5 Mbps p75 LCP |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| / | 34 | 92 | 434 | 488 | 504 |
+| /projects | 27 | 64 | 251 | 300 | 304 |
+| /projects/api-generator | 26 | 60 | 251 | 308 | 308 |
+| /articles | 27 | 60 | 249 | 296 | 308 |
+| /articles/git-ten-commandments | 28 | 60 | 250 | 296 | 300 |
+| /articles/let-the-event-pick-the-destination | 25 | 64 | 249 | 300 | 300 |
+| /resume | 42 | 68 | 349 | 304 | 304 |
+
+Compared with the first full crawl, median constrained homepage LCP
+fell from 812 to 488 ms. Changes on the other routes ranged from −4 to
++12 ms. Seven visits per condition are too few to attribute those small
+differences to the change. Check visitor data after deployment.

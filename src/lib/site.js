@@ -1,3 +1,4 @@
+import labImage from './lab-image.html?raw';
 import {
   apiGenerator,
   articleBySlug,
@@ -93,7 +94,7 @@ function lobbyDesktop() {
   return `
     <div class="lab-lobby" data-view="desktop">
       <div class="lab-scene">
-        <img src="/builders-lab-dark.jpg" alt="A dark three-wall builder's lab with a coding desk, writing table, framed resume, and maker workbench." width="1280" height="720">
+        ${labImage}
         <div class="hotspot-layer">
           ${zones.map(hotspotHTML).join('')}
         </div>
@@ -107,7 +108,7 @@ function lobbyMobile() {
   return `
     <div class="lab-mobile" data-view="mobile">
       <figure class="lab-banner">
-        <img src="/builders-lab-dark.jpg" alt="A dark three-wall builder's lab with a coding desk, writing table, framed resume, and maker workbench." width="1280" height="720">
+        ${labImage}
       </figure>
       ${introCard(true)}
       <div class="stack-cards">

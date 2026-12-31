@@ -19,7 +19,8 @@ sitemap URL.
 | `src/lib/content.js` | Resume, projects, writing, and verified links |
 | `src/lib/site.js` | Lobby, section pages, and client-side routing |
 | `src/main.js` | Vite entry: legacy redirect, styles, site, optional Web Vitals |
-| `public/builders-lab-dark.jpg` | 16:9 lab lobby illustration |
+| `scripts/hero/` | Blood source and original artwork for the [homepage image](PERFORMANCE.md#homepage-image-experiment) |
+| `public/builders-lab-dark.jpg`, `src/lib/lab-image.html` | Generated JPEG and shared image markup. Regenerate with `npm run hero` |
 | `tests/` | `node --test` unit tests and Fakes |
 
 Local dev: `npm install && npm run dev`. Checks: `npm run lint && npm run typecheck && npm test`.

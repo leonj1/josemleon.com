@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, stat, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { build, preview } from 'vite';
 import { IngestRoute } from '../metrics-ingest/dist/routes/IngestRoute.js';
 import { MetricsService } from '../metrics-ingest/dist/services/MetricsService.js';
 import { canonicalHref } from '../src/lib/canonical.js';
-import { writeReport } from './performance-report.js';
+import { summarize, writeReport } from './performance-report.js';
 
 const output = 'performance.local';
 const runs = 7;
@@ -15,9 +15,18 @@ const profiles = [
   { name: '5 Mbps · 80 ms', latency: 80, download: 625000 },
 ];
 
+const hero = '/builders-lab-dark.jpg';
+const compareHero = process.argv.includes('--compare-hero');
+// Visits are serial and each gets a fresh browser context.
+let variant = { original: false, preload: true };
+
 async function serve() {
   const config = { build: { outDir: output + '/site' } };
   await build({ ...config, define: { 'import.meta.env.VITE_ENABLE_METRICS': '"1"' } });
+
+  if (compareHero) {
+    await copyFile('scripts/hero/original.jpg', output + '/site/original.jpg');
+  }
 
   // Use the real HTTP handler and serializer with a run-local store so lab
   // traffic never enters the visitor database.
@@ -36,8 +45,13 @@ async function serve() {
       name: 'local-metrics',
       configurePreviewServer({ middlewares }) {
         middlewares.use((req, res, next) => {
-          if (req.url === '/metrics') ingest(req, res);
-          else next();
+          if (req.url === '/metrics') return ingest(req, res);
+          // Mirror the exact-root Link header from both production templates.
+          if (req.url === '/' && variant.preload) {
+            res.setHeader('Link', `<${hero}>; rel=preload; as=image`);
+          }
+          if (req.url === hero && variant.original) req.url = '/original.jpg';
+          next();
         });
       },
     }],
@@ -84,6 +98,9 @@ async function measure(browser, origin, path, profile) {
     // Start listening before navigation so early beacons are included.
     const [detail] = await Promise.all([visit(page, origin, path, destination), received]);
     assert.equal(detail.paint.time, metrics.LCP);
+    const requests = detail.resources.filter(r => r.path === hero);
+    assert.equal(requests.length, path === '/' ? 1 : 0, 'unexpected hero requests on ' + path);
+    if (path === '/') assert.equal(detail.paint.image, hero);
     return { path, ...metrics, destination, ...detail };
   } finally {
     await page.close();
@@ -113,9 +130,37 @@ async function visit(page, origin, path, destination) {
   return detail;
 }
 
-const { server, lines } = await serve();
-try {
-  const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
+async function compareHomepage(browser, origin) {
+  const profile = profiles[1];
+  const variants = [
+    { name: 'Original', original: true, preload: false },
+    { name: 'Blood JPEG', original: false, preload: false },
+    { name: 'Original + preload', original: true, preload: true },
+    { name: 'Blood JPEG + preload', original: false, preload: true },
+  ];
+  const originalBytes = (await stat('scripts/hero/original.jpg')).size;
+  const optimizedBytes = (await stat(output + '/site' + hero)).size;
+  assert.ok(optimizedBytes < originalBytes);
+  const samples = [];
+  for (let round = 0; round < runs; round++) {
+    for (let i = 0; i < variants.length; i++) {
+      variant = variants[(i + round) % variants.length];
+      const sample = await measure(browser, origin, '/', profile);
+      const request = sample.resources.find(r => r.path === hero);
+      assert.equal(request.bytes, variant.original ? originalBytes : optimizedBytes);
+      samples.push({ ...variant, ...sample });
+    }
+  }
+  const data = { date: new Date().toISOString(), chromium: browser.version(), viewport, runs, profile, samples };
+  await writeFile(output + '/hero.json', JSON.stringify(data, null, 2));
+  console.table(variants.map(({ name }) => {
+    const [page] = summarize(samples.filter(s => s.name === name));
+    const { bytes } = page.resources.find(r => r.path === hero);
+    return { name, bytes, fcp: page.fcp, load: Math.round(page.load), lcp: page.lcp, p75: page.p75 };
+  }));
+}
+
+async function crawl(browser, origin, lines) {
   const xml = await readFile(output + '/site/sitemap.xml', 'utf8');
   const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, href]) => {
     const path = new URL(href).pathname;
@@ -123,24 +168,31 @@ try {
     return path;
   });
   assert.ok(paths.length > 0);
+  const data = { date: new Date().toISOString(), chromium: browser.version(), viewport, runs, profiles };
+  for (const profile of profiles) {
+    profile.samples = [];
+    for (let round = 0; round < runs; round++) {
+      // Rotate the first page so startup effects don't always land on home.
+      for (let index = 0; index < paths.length; index++) {
+        const path = paths[(index + round) % paths.length];
+        profile.samples.push(await measure(browser, origin, path, profile));
+      }
+      console.log(`${profile.name} · round ${round + 1}/${runs}`);
+    }
+  }
+  await writeFile(output + '/samples.json', JSON.stringify(data, null, 2));
+  await writeFile(output + '/metrics.prom', lines.join('\n') + '\n');
+  await writeReport(data, output);
+  console.log(`${lines.length} measurements stored. Open ${output}/index.html`);
+}
+
+const { server, lines } = await serve();
+try {
+  const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
   const browser = await chromium.launch();
   try {
-    const data = { date: new Date().toISOString(), chromium: browser.version(), viewport, runs, profiles };
-    for (const profile of profiles) {
-      profile.samples = [];
-      for (let round = 0; round < runs; round++) {
-        // Rotate the first page so startup effects don't always land on home.
-        for (let index = 0; index < paths.length; index++) {
-          const path = paths[(index + round) % paths.length];
-          profile.samples.push(await measure(browser, origin, path, profile));
-        }
-        console.log(`${profile.name} · round ${round + 1}/${runs}`);
-      }
-    }
-    await writeFile(output + '/samples.json', JSON.stringify(data, null, 2));
-    await writeFile(output + '/metrics.prom', lines.join('\n') + '\n');
-    await writeReport(data, output);
-    console.log(`${lines.length} measurements stored. Open ${output}/index.html`);
+    if (compareHero) await compareHomepage(browser, origin);
+    else await crawl(browser, origin, lines);
   } finally {
     await browser.close();
   }

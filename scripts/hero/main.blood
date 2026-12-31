@@ -1,0 +1,32 @@
+namespace hero
+
+// Keep the lab's 16:9 geometry so the overlay pins still line up.
+priv fn encode(lab: image.Image) -> Vec<u8> fails { image.Error } {
+    if lab.w.to_u64() * 9 != lab.h.to_u64() * 16 { fail .Unsupported }
+    image.jpeg_encode_420(lab, 85)?
+}
+
+priv fn markup(lab: image.Image) -> str {
+    let alt = "A dark three-wall builder's lab with a coding desk, writing table, framed resume, and maker workbench."
+    "<img src=\"/builders-lab-dark.jpg\" alt=\"$alt\" width=\"${lab.w}\" height=\"${lab.h}\">\n"
+}
+
+pub fn main() needs { std.sys.Fs } fails { std.sys.IoError, image.Error } {
+    // Always read the original to avoid compounding JPEG losses.
+    let lab = image.decode(std.sys.Fs.read("original.jpg")?, image.Caps.default())?
+    std.sys.Fs.write("../../public/builders-lab-dark.jpg", encode(lab)?)?
+    std.sys.write_text("../../src/lib/lab-image.html", markup(lab))?
+}
+
+test "published image and shared markup match the original dimensions" {
+    provide { std.sys.Host } {
+        let original = std.sys.Fs.read("original.jpg")?
+        let lab = image.decode(original, image.Caps.default())?
+        let deployed = std.sys.Fs.read("../../public/builders-lab-dark.jpg")?
+        assert deployed == encode(lab)?
+        assert deployed.len() < original.len()
+        let decoded = image.decode(deployed, image.Caps.default())?
+        assert decoded.w == lab.w && decoded.h == lab.h
+        assert std.sys.Fs.read_text("../../src/lib/lab-image.html")? == markup(decoded)
+    }
+}
