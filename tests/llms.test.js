@@ -25,19 +25,21 @@ const expectedWriting = [
   'https://leonj1.substack.com/p/let-the-event-pick-the-destination',
 ];
 
-const forbidden = [
-  'Blackstone',
-  'Google',
-  'Goldman',
-  'Bloomberg',
-  'leonj1/identity-provider-rs',
-  'leonj1/identity-store',
-  'dapidicom/computer-wizard',
-  'github.com/leonj1/inboxtidy',
-  'github.com/leonj1/linktote',
+const allowedGithubUrls = Object.freeze([
+  'https://github.com/leonj1',
+  'https://github.com/leonj1/determined',
+  'https://github.com/leonj1/nighthawk',
+]);
+
+const retiredOnSiteArticleUrls = [
   'josemleon.com/articles/git-ten-commandments',
   'josemleon.com/articles/let-the-event-pick-the-destination',
 ];
+
+function githubUrls(text) {
+  return [...text.matchAll(/https?:\/\/(?:www\.)?github\.com\/[^\s)>\]]+/gi)]
+    .map((match) => match[0].replace(/[.,;:]+$/, ''));
+}
 
 test('public/llms.txt matches the generated personal index', () => {
   assert.equal(published, rendered);
@@ -87,8 +89,19 @@ test('llms.txt keeps Site and Elsewhere, including Medium and the Substack publi
   assert.equal(published.includes('https://leonj1.substack.com'), true);
 });
 
-test('llms.txt stays on personal work and never links private repositories', () => {
-  for (const needle of forbidden) {
+test('llms.txt only links approved public GitHub URLs', () => {
+  const found = githubUrls(published);
+  assert.equal(found.length > 0, true);
+  for (const href of found) {
+    assert.equal(allowedGithubUrls.includes(href), true, href);
+  }
+  for (const href of allowedGithubUrls) {
+    assert.equal(published.includes(href), true, href);
+  }
+});
+
+test('llms.txt points Git and travel writing at Substack rather than on-site copies', () => {
+  for (const needle of retiredOnSiteArticleUrls) {
     assert.equal(published.includes(needle), false, needle);
   }
 });

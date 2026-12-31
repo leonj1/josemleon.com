@@ -12,4 +12,4 @@ When public routes change, also keep `public/robots.txt` pointing at `Sitemap: h
 
 ## llms.txt
 
-Keep `src/lib/llms.js` and `public/llms.txt` in sync. `npm run generate:llms` (also run by `npm run build`) writes `public/llms.txt` from that module. List published Substack posts with their Substack URLs, public projects only, and no employer, client, or private-repository links. `tests/llms.test.js` checks the generated file.
+Keep `src/lib/llms.js` and `public/llms.txt` in sync. `npm run generate:llms` (also run by `npm run build`) writes `public/llms.txt` from that module. List published Substack posts with their Substack URLs and public projects only. Every `github.com` URL in the file must be one of the approved public repos. `tests/llms.test.js` checks the generated file.

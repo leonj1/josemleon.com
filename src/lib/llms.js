@@ -1,6 +1,6 @@
 /**
  * Source data and renderer for https://josemleon.com/llms.txt.
- * Keep this file personal-work only: no employer, client, or private-repo URLs.
+ * Keep this file personal-work only. GitHub links must be approved public repos.
  * `npm run build` regenerates public/llms.txt from this module. No network access.
  */
 
