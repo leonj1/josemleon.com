@@ -1,12 +1,12 @@
 import { type Result, ok, err } from "./Result.js";
 
-const METRIC_NAMES = ["LCP", "INP", "CLS", "TTFB", "FCP"] as const;
+const METRIC_NAMES = ["LCP", "INP", "CLS", "TTFB", "FCP", "LOAD", "ROUTE"] as const;
 export type MetricName = (typeof METRIC_NAMES)[number];
 
-const RATINGS = ["good", "needs-improvement", "poor"] as const;
+const RATINGS = ["good", "needs-improvement", "poor", "unrated"] as const;
 export type Rating = (typeof RATINGS)[number];
 
-const NAV_TYPES = ["navigate", "reload", "back-forward", "prerender"] as const;
+const NAV_TYPES = ["navigate", "reload", "back-forward", "prerender", "spa"] as const;
 export type NavType = (typeof NAV_TYPES)[number];
 
 export type PagePath = string & { readonly __brand: "PagePath" };
@@ -68,10 +68,15 @@ function validatedBeacon(
 ): Result<WebVitalBeacon, BeaconError> {
   const { name, value, rating, path, navType } = record;
   if (!isMetricName(name)) return err({ kind: "unknown-metric-name", received: name });
-  if (!isFiniteNumber(value)) return err({ kind: "invalid-value", received: value });
-  if (!isRating(rating)) return err({ kind: "invalid-rating", received: rating });
+  if (!isFiniteNumber(value) || value < 0) return err({ kind: "invalid-value", received: value });
+  const custom = name === "LOAD" || name === "ROUTE";
+  if (!isRating(rating) || custom !== (rating === "unrated")) {
+    return err({ kind: "invalid-rating", received: rating });
+  }
   if (typeof path !== "string") return err({ kind: "missing-field", field: "path" });
-  if (!isNavType(navType)) return err({ kind: "invalid-nav-type", received: navType });
+  if (!isNavType(navType) || (name === "ROUTE") !== (navType === "spa")) {
+    return err({ kind: "invalid-nav-type", received: navType });
+  }
   return ok({
     name,
     value: value as MetricValue,

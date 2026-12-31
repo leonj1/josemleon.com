@@ -126,3 +126,18 @@ test("record surfaces a store failure as a store error", async () => {
   });
   assert.equal(store.writeCallCount(), 1);
 });
+
+test("load and client-side render timings use separate millisecond series", async () => {
+  const store = new FakeMetricsStore();
+  const service = new MetricsService(store);
+  for (const [name, navType] of [["LOAD", "navigate"], ["ROUTE", "spa"]]) {
+    const result = await service.record(JSON.stringify({
+      name, value: 45.6, path: "/resume", rating: "unrated", navType,
+    }));
+    assert.equal(result.ok, true);
+  }
+  assert.deepEqual(store.writtenLines(), [
+    ['page_load_ms{path="/resume",rating="unrated",nav_type="navigate"} 45.6'],
+    ['page_route_ms{path="/resume",rating="unrated",nav_type="spa"} 45.6'],
+  ]);
+});

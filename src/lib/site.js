@@ -296,7 +296,7 @@ function renderRoute(route) {
 
 /**
  * @param {HTMLElement} root
- * @param {{ signedIn?: boolean }} [options]
+ * @param {{ signedIn?: boolean, onRouteStart?: () => void }} [options]
  */
 export function startSite(root, options = {}) {
   const media = window.matchMedia(MOBILE_QUERY);
@@ -338,12 +338,16 @@ export function startSite(root, options = {}) {
     });
   }
 
+  let renderedPath;
   function render() {
     const hashPath = pathForHash(location.hash);
     if (hashPath && normalizePath(location.pathname) === '/') {
       history.replaceState(null, '', hashPath);
     }
-    const route = matchRoute(location.pathname);
+    const path = normalizePath(location.pathname);
+    if (renderedPath !== undefined && renderedPath !== path) options.onRouteStart?.();
+    renderedPath = path;
+    const route = matchRoute(path);
     document.title = route.title;
     applyCanonical(document, location.pathname);
     document.body.dataset.page = route.name;

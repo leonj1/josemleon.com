@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page load performance · josemleon.com</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:transparent;font:14px/1.45 system-ui,sans-serif;color:#eff4fa;font-variant-numeric:tabular-nums}
+main {--mint:#59dcc7;--blue:#96afff;--gold:#ffbe63;--muted:#adbbcb;--line:#2c3b4f;max-width:940px;margin:auto;background:#101925;border-radius:16px;padding:clamp(14px,3.3vw,30px)}
+h1,h2,p {margin:0}
+header,.spread,.legend,.controls {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.kicker {font-size:10px;font-weight:750;letter-spacing:.15em;text-transform:uppercase;color:var(--mint)}
+h1 {font-size:clamp(23px,4vw,32px);letter-spacing:-.04em;line-height:1.2;margin:5px 0}
+h2 {font-size:17px;letter-spacing:-.025em}
+button {background:transparent;color:inherit;cursor:pointer;border:none;font:inherit;padding:0}
+button:focus-visible {outline:2px solid white;outline-offset:2px}
+.controls {border:1px solid #3e5068;border-radius:9px;padding:3px;gap:0}
+.controls button {border-radius:6px;padding:7px 11px;color:#c7d3e0;font-weight:600;font-size:12px}
+.controls [aria-pressed=true] {background:#dce8fa;color:#0c1b2e}
+small,.muted,footer {font-size:12px;color:var(--muted)}
+#finding {margin:18px 0;font-size:16px;line-height:1.5}
+b {color:var(--gold)}
+.legend {justify-content:flex-start;gap:6px 18px;font-size:12px;color:#d0d9e4;margin-bottom:12px}
+.legend span:before {content:"";display:inline-block;width:9px;height:9px;margin-right:6px;background:var(--c);border-radius:2px}
+.row {display:grid;grid-template-columns:minmax(110px,1.2fr) minmax(100px,2fr) repeat(3,52px);gap:9px;align-items:center;text-align:right;width:100%;font-size:13px;padding:11px 9px;border-top:1px solid var(--line)}
+.row span:first-child {text-align:left}
+.row:first-child {color:var(--muted);font-size:11px;padding-block:7px}
+.row[aria-pressed=true] {background:#213349;box-shadow:inset 3px 0 var(--gold)}
+.row:hover:not(:first-child) {background:#23354b}
+.row strong {color:var(--gold)}
+.bar {display:flex;height:12px;border-radius:3px;background:#273649;overflow:hidden}
+.bar i {display:block;flex:none;border-radius:1px}
+section {border:1px solid #35475f;border-radius:12px;background:#152233;margin:17px 0;padding:16px}
+#path {overflow-wrap:anywhere;margin:3px 0 12px;color:#ccdaec;font:12px/1.5 monospace}
+#stats {display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;margin-bottom:13px}
+#stats strong {color:var(--mint)}
+.asset {display:grid;grid-template-columns:125px minmax(50px,1fr) 78px;gap:12px;align-items:center;margin:8px 0;font-size:12px}
+.asset .bar {height:9px}
+.asset span:last-child {text-align:right}
+#note {font-size:13px;color:#e0e7f1;border-top:1px solid #36485d;margin-top:15px;padding-top:12px}
+footer {line-height:1.6}
+@media(max-width:560px){
+ .row {grid-template-columns:1fr repeat(3,42px);gap:5px;padding:8px;font-size:12px}
+ .row .bar {grid-row:2;grid-column:1/-1;height:7px}
+ .row:first-child span:nth-child(2) {display:none}
+ section {padding:12px}
+ .asset {grid-template-columns:103px 1fr 66px;gap:6px;font-size:11px}
+ .legend {gap:6px 10px;font-size:11px}
+ #finding {font-size:15px}
+}
+</style>
+<main>
+<header>
+  <div><p class="kicker">josemleon.com &nbsp; / &nbsp; local crawl</p>
+  <h1>Page load performance</h1></div>
+  <div class="controls" aria-label="Connection" role="group"></div>
+</header>
+<p id="finding" aria-live="polite"></p>
+<div class="legend">
+  <span style="--c:var(--mint)">First byte</span>
+  <span style="--c:var(--blue)">To first paint</span>
+  <span style="--c:var(--gold)">To largest paint</span>
+</div>
+<div id="chart"></div>
+<section aria-live="polite">
+  <div class="spread"><h2 id="heading"></h2><small>Requests · median LCP visit</small></div>
+  <div id="path"></div>
+  <div id="stats"></div>
+  <div id="waterfall"></div>
+  <p id="note"></p>
+</section>
+<footer></footer>
+</main>
+<script>
+const data = /*DATA*/;
+const $ = selector => document.querySelector(selector);
+const names = {
+  '/': 'Home', '/projects': 'Projects', '/projects/api-generator': 'API Generator',
+  '/articles': 'Articles', '/articles/git-ten-commandments': 'Git commandments',
+  '/articles/let-the-event-pick-the-destination': 'Event travel', '/resume': 'Résumé'
+};
+const ms = n => Math.round(n);
+const label = path => names[path] || path;
+const escapeText = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const part = (width, color) => '<i style="width:'+width+'%;background:var(--'+color+')"></i>';
+function selectPage(p, index) {
+  document.querySelectorAll('button.row').forEach((b,i) => b.setAttribute('aria-pressed', i === index));
+  $('#heading').textContent = label(p.path);
+  $('#path').textContent = p.path;
+  $('#stats').innerHTML = [['First byte',p.ttfb],['First paint',p.fcp],['Largest paint',p.lcp]]
+    .map(([name,n]) => '<span>'+name+' <strong>'+ms(n)+' ms</strong></span>').join('');
+  const scale = Math.max(p.lcp,...p.resources.map(r => r.end));
+  $('#waterfall').innerHTML = '';
+  for (const r of p.resources) {
+    const name = r.path.includes('vitals-reporter') ? 'Telemetry JS' : r.path.endsWith('.js') ? 'Site JS' :
+      r.path.endsWith('.css') ? 'Styles' : r.path.split('/').pop();
+    const row = document.createElement('div');
+    row.className = 'asset';
+    row.title = r.path+' · '+ms(r.start)+'–'+ms(r.end)+' ms';
+    const color = r.path === p.paint.image ? 'gold' : 'blue';
+    row.innerHTML = '<span>'+escapeText(name)+'</span><span class="bar"><i style="width:'+
+      100*r.start/scale+'%"></i>'+part(100*(r.end-r.start)/scale,color)+'</span><span>'+
+      (r.bytes/1024).toFixed(1)+' KiB</span>';
+    $('#waterfall').append(row);
+  }
+  const image = p.resources.find(r => r.path === p.paint.image);
+  $('#note').textContent = image ?
+    'The largest paint was the image. Its request started at '+ms(image.start)+' ms, finished at '+
+      ms(image.end)+' ms and painted at '+ms(p.lcp)+' ms.' :
+    'The largest paint was a <'+p.paint.element+'> element at '+ms(p.lcp)+' ms. Request bars show elapsed time from navigation, including overlapping downloads.';
+}
+function showProfile(profile, selected) {
+  document.querySelectorAll('.controls button').forEach((b,i) => b.setAttribute('aria-pressed', i === selected));
+  const [first,second] = profile.pages;
+  $('#finding').innerHTML = '<b>'+escapeText(label(first.path))+'</b> reached its largest paint in <b>'+
+    ms(first.lcp)+' ms</b>'+(second ? ', '+ms(first.lcp-second.lcp)+' ms after the next slowest page.' : '.');
+  $('#chart').innerHTML = '<div class="row"><span>Page · select to inspect</span><span>Median phases</span><span>Load</span><span>LCP</span><span>p75¹</span></div>';
+  profile.pages.forEach((p, i) => {
+    const row = document.createElement('button');
+    row.className = 'row';
+    row.title = p.path;
+    const segments = part(100*p.ttfb/first.lcp,'mint')+part(100*(p.fcp-p.ttfb)/first.lcp,'blue')+
+      part(100*(p.lcp-p.fcp)/first.lcp,'gold');
+    row.innerHTML = '<span>'+escapeText(label(p.path))+'</span><span class="bar">'+segments+
+      '</span><span>'+ms(p.load)+'</span><strong>'+ms(p.lcp)+'</strong><span>'+ms(p.p75)+'</span>';
+    row.onclick = () => selectPage(p,i);
+    $('#chart').append(row);
+  });
+  selectPage(first,0);
+}
+data.profiles.forEach((profile,i) => {
+  const button = document.createElement('button');
+  button.textContent = profile.name;
+  button.onclick = () => showProfile(profile,i);
+  $('.controls').append(button);
+});
+$('footer').textContent = 'Times in ms · medians of '+data.runs+' cold loads per page per connection. Load measures the end of the load event. LCP measures largest contentful paint. ¹ p75 is the 75th percentile of LCP. Chromium '+data.chromium.split('.')[0]+' · '+data.viewport.width+' × '+data.viewport.height+' · '+data.date.slice(0,10)+' UTC. Network limits are simulated.';
+$('.controls button:last-child').click();
+</script>
+</html>

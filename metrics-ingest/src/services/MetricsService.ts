@@ -20,6 +20,8 @@ const METRIC_LINE_NAMES: Readonly<Record<MetricName, string>> = {
   CLS: "web_vitals_cls",
   TTFB: "web_vitals_ttfb_ms",
   FCP: "web_vitals_fcp_ms",
+  LOAD: "page_load_ms",
+  ROUTE: "page_route_ms",
 };
 
 export class MetricsService {
