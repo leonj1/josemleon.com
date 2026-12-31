@@ -20,6 +20,11 @@ server {
         try_files /robots.txt =404;
     }
 
+    location = /llms.txt {
+        default_type text/plain;
+        try_files /llms.txt =404;
+    }
+
     # Serve crawlable icons as images. Missing files must 404 instead of
     # falling through to the SPA, which would return HTML at /favicon.ico.
     location = /favicon.ico {
