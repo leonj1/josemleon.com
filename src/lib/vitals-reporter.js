@@ -47,8 +47,13 @@ export function reportRoute() {
   const path = normalizePath(location.pathname);
   if (!canonicalHref(path) || document.hidden) return;
   const start = performance.now();
+  // Frames can pause while hidden and resume only after the tab is visible again.
+  let interrupted = false;
+  const onVisibilityChange = () => { interrupted = true; };
+  document.addEventListener('visibilitychange', onVisibilityChange, { once: true });
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (id !== latestRoute || document.hidden || normalizePath(location.pathname) !== path) return;
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    if (interrupted || id !== latestRoute || document.hidden || normalizePath(location.pathname) !== path) return;
     sendMetric(path, {
       name: 'ROUTE', value: performance.now() - start, rating: 'unrated', navigationType: 'spa',
     });
