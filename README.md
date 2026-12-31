@@ -19,7 +19,8 @@ sitemap URL.
 | `src/lib/content.js` | Resume, projects, writing, and verified links |
 | `src/lib/site.js` | Lobby, section pages, and client-side routing |
 | `src/main.js` | Vite entry: legacy redirect, styles, site, optional Web Vitals |
-| `public/builders-lab-dark.jpg` | 16:9 lab lobby illustration |
+| `scripts/hero/` | Blood source and original artwork for the [homepage image](PERFORMANCE.md#homepage-image-experiment) |
+| `public/builders-lab-dark.jpg`, `src/lib/lab-image.html` | Generated JPEG and shared image markup. Regenerate with `npm run hero` |
 | `tests/` | `node --test` unit tests and Fakes |
 
 Local dev: `npm install && npm run dev`. Checks: `npm run lint && npm run typecheck && npm test`.
@@ -62,7 +63,10 @@ Vite or building the preview. The default is `https://josemleon.com`.
 
 ## Performance metrics (self-hosted Web Vitals)
 
-The SPA reports Core Web Vitals from real visitors, sending one beacon per
+See the [measurement plan and local baseline](PERFORMANCE.md) for the
+repeatable Playwright crawl and interactive page report (`npm run perf`).
+
+When enabled, the SPA reports Web Vitals and page timings, sending one beacon per
 metric to `POST /metrics`. In the local docker compose stack, nginx proxies
 that endpoint to the `metrics-ingest` service, which converts each beacon into
 a Prometheus exposition line and writes it to VictoriaMetrics. Everything is
@@ -90,24 +94,24 @@ service's own unit-test and contract-test workflow, see
 | `web_vitals_cls` | Cumulative Layout Shift |
 | `web_vitals_ttfb_ms` | Time to First Byte |
 | `web_vitals_fcp_ms` | First Contentful Paint |
+| `page_load_ms` | Document navigation through load event completion |
+| `page_route_ms` | Client-side route render estimate |
 
-Every series carries the labels `path` (page pathname), `rating` (`good` /
-`needs-improvement` / `poor`), and `nav_type` (`navigate` / `reload` /
-`back-forward` / `prerender`). Note: INP only appears after real user
-interaction.
+Each series includes `path`, `rating` and `nav_type`. Document metrics use the
+initial public page and navigation type (`navigate`, `reload`, `back-forward`,
+or `prerender`). Route metrics use the destination path and `spa`. Custom
+timings are `unrated`. Web Vitals use `good`, `needs-improvement` or `poor`.
+INP requires a user interaction.
 
 ### Viewing in vmui
 
 With the stack up, open `http://localhost:8428/vmui` (or `http://<server-lan-ip>:8428/vmui`
 from another machine on the network) and query any series.
-Example PromQL — p75 LCP per page over the last 7 days:
+Example PromQL for p75 LCP over the last 7 days, split by path, rating and navigation type:
 
 ```
 quantile_over_time(0.75, web_vitals_lcp_ms[7d])
 ```
-
-(Results are one value per label set, i.e. per `path`/`rating`/`nav_type`
-combination — effectively per path.)
 
 ### Querying over HTTP
 

@@ -88,3 +88,13 @@ test("rejects a bad navType with the invalid-nav-type variant", () => {
     error: { kind: "invalid-nav-type", received: "refresh" },
   });
 });
+
+test("rejects mismatched ratings, navigation types and negative timings", () => {
+  const load = { name: "LOAD", value: 25, rating: "unrated", path: "/", navType: "navigate" };
+  for (const change of [
+    { rating: "good" }, { navType: "spa" }, { name: "ROUTE" }, { name: "LCP" },
+    { value: -1 }, { name: "FCP", rating: "good", navType: "spa" },
+  ]) {
+    assert.equal(webVitalBeaconFromJson(JSON.stringify({ ...load, ...change })).ok, false);
+  }
+});

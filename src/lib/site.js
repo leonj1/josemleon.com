@@ -1,3 +1,4 @@
+import labImage from './lab-image.html?raw';
 import {
   apiGenerator,
   articleBySlug,
@@ -93,7 +94,7 @@ function lobbyDesktop() {
   return `
     <div class="lab-lobby" data-view="desktop">
       <div class="lab-scene">
-        <img src="/builders-lab-dark.jpg" alt="A dark three-wall builder's lab with a coding desk, writing table, framed resume, and maker workbench." width="1280" height="720">
+        ${labImage}
         <div class="hotspot-layer">
           ${zones.map(hotspotHTML).join('')}
         </div>
@@ -107,7 +108,7 @@ function lobbyMobile() {
   return `
     <div class="lab-mobile" data-view="mobile">
       <figure class="lab-banner">
-        <img src="/builders-lab-dark.jpg" alt="A dark three-wall builder's lab with a coding desk, writing table, framed resume, and maker workbench." width="1280" height="720">
+        ${labImage}
       </figure>
       ${introCard(true)}
       <div class="stack-cards">
@@ -296,7 +297,7 @@ function renderRoute(route) {
 
 /**
  * @param {HTMLElement} root
- * @param {{ signedIn?: boolean }} [options]
+ * @param {{ signedIn?: boolean, onRouteStart?: () => void }} [options]
  */
 export function startSite(root, options = {}) {
   const media = window.matchMedia(MOBILE_QUERY);
@@ -338,12 +339,16 @@ export function startSite(root, options = {}) {
     });
   }
 
+  let renderedPath;
   function render() {
     const hashPath = pathForHash(location.hash);
     if (hashPath && normalizePath(location.pathname) === '/') {
       history.replaceState(null, '', hashPath);
     }
-    const route = matchRoute(location.pathname);
+    const path = normalizePath(location.pathname);
+    if (renderedPath !== undefined && renderedPath !== path) options.onRouteStart?.();
+    renderedPath = path;
+    const route = matchRoute(path);
     document.title = route.title;
     applyCanonical(document, location.pathname);
     document.body.dataset.page = route.name;

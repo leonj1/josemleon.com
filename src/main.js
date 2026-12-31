@@ -6,6 +6,7 @@ import './workspace.css';
 import { createUserManager, renderSignInError, restoreSession, siteOrigin } from './lib/auth.js';
 import { startSite } from './lib/site.js';
 
+let onRouteStart;
 const loading = document.getElementById('loading');
 const message = document.getElementById('auth-message');
 
@@ -55,7 +56,7 @@ async function showPortfolio(manager, user) {
     if (message.hidden) showMessage('Sign in to open your workspace.');
   }
   const app = document.getElementById('app');
-  startSite(app, { signedIn: Boolean(user) });
+  startSite(app, { signedIn: Boolean(user), onRouteStart: () => onRouteStart?.() });
   app.addEventListener('click', async (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
@@ -121,5 +122,9 @@ start();
 // condition is statically false in default production builds, so the dynamic
 // import is tree-shaken out of the bundle entirely.
 if (import.meta.env.DEV || import.meta.env.VITE_ENABLE_METRICS === '1') {
-  import('./lib/vitals-reporter.js').then((m) => m.reportWebVitals());
+  const entryPath = location.pathname;
+  import('./lib/vitals-reporter.js').then((reporter) => {
+    reporter.reportWebVitals(entryPath);
+    onRouteStart = reporter.reportRoute;
+  });
 }
