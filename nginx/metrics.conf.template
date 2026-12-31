@@ -24,6 +24,11 @@ server {
         try_files /robots.txt =404;
     }
 
+    location = /llms.txt {
+        default_type text/plain;
+        try_files /llms.txt =404;
+    }
+
     location = / {
         add_header Link "</builders-lab-dark.jpg>; rel=preload; as=image";
         try_files /index.html =404;
