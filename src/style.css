@@ -514,8 +514,12 @@ pre {
 .fine-print { color: #94a3b8; font-size: 13px; }
 
 .site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
   min-height: var(--site-footer-h);
-  padding: 12px 28px;
+  padding: 0 28px;
   border-top: 1px solid var(--line);
   background: var(--bg);
 }
@@ -525,6 +529,13 @@ pre {
   font-size: 13px;
   line-height: 1.45;
   text-align: center;
+}
+.site-footer a {
+  padding: 12px 0;
+  font-size: 14px;
+  font-weight: 500;
+  text-underline-offset: 3px;
+  white-space: nowrap;
 }
 
 @media (max-width: 767px) {
@@ -597,7 +608,11 @@ pre {
   .resume-intro { flex-direction: column; }
   .article-card { padding: 22px 20px; }
   .article-card h2 { font-size: 22px; }
-  .site-footer { padding: 12px 16px 16px; }
+  .site-footer {
+    flex-direction: column;
+    gap: 0;
+    padding: 12px 16px 4px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
