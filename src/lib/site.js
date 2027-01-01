@@ -264,6 +264,7 @@ function siteFooter() {
   return `
     <footer class="site-footer">
       <p>The views expressed here are my own and do not represent those of my employer.</p>
+      <a href="${links.email}">Contact me</a>
     </footer>
   `;
 }

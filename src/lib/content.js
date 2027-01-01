@@ -13,7 +13,6 @@ export const socialLinks = Object.freeze([
   { id: 'substack', label: 'Substack', href: links.substack },
   { id: 'x', label: 'X', href: links.x },
   { id: 'linkedin', label: 'LinkedIn', href: links.linkedin },
-  { id: 'email', label: 'Email', href: links.email },
 ]);
 
 export const zones = Object.freeze([
