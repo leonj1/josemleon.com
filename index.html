@@ -13,9 +13,39 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": "Jose M. Leon",
-    "url": "https://josemleon.com/"
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Jose M. Leon",
+        "url": "https://josemleon.com/",
+        "publisher": { "@id": "https://josemleon.com/#person" },
+        "author": { "@id": "https://josemleon.com/#person" }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://josemleon.com/#person",
+        "name": "Jose M. Leon",
+        "url": "https://josemleon.com/",
+        "image": "https://josemleon.com/jose.jpg",
+        "jobTitle": "Software Engineer",
+        "description": "Software engineer building reliable systems in TypeScript, Rust, and Go.",
+        "knowsAbout": [
+          "TypeScript",
+          "Rust",
+          "Go",
+          "AI coding agents",
+          "Cloud architecture",
+          "Developer platforms"
+        ],
+        "sameAs": [
+          "https://github.com/leonj1",
+          "https://leonj1.substack.com",
+          "https://x.com/leonj1",
+          "https://www.linkedin.com/in/josemleon/",
+          "https://medium.com/@leonj1"
+        ]
+      }
+    ]
   }
   </script>
 </head>

@@ -33,14 +33,12 @@ test('index.html links crawlable icon files and WebSite JSON-LD', () => {
   assert.match(indexHtml, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png"/);
   assert.match(indexHtml, /<link rel="manifest" href="\/site\.webmanifest">/);
   assert.match(indexHtml, /<script type="application\/ld\+json">/);
-  const jsonLd = indexHtml.match(/<script type="application\/ld\+json">\s*(\{[\s\S]*?\})\s*<\/script>/);
+  const jsonLd = indexHtml.match(/<script type="application\/ld\+json">\s*(\{[\s\S]*\})\s*<\/script>/);
   assert.ok(jsonLd);
-  assert.deepEqual(JSON.parse(jsonLd[1]), {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: 'Jose M. Leon',
-    url: 'https://josemleon.com/',
-  });
+  const data = JSON.parse(jsonLd[1]);
+  const website = data['@graph'].find((node) => node['@type'] === 'WebSite');
+  assert.equal(website.name, 'Jose M. Leon');
+  assert.equal(website.url, 'https://josemleon.com/');
 });
 
 test('favicon files exist as real images with a 48px or larger ICO frame', () => {
